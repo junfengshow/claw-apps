@@ -1,0 +1,29 @@
+{
+  "name": "@claw-apps/openclaw",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./browser": "./src/browser.ts",
+    "./local-gateway-config": "./src/local-gateway-config.ts",
+    "./local-model-settings": "./src/local-model-settings.ts",
+    "./model-settings": "./src/model-settings.ts",
+    "./desktop": "./src/desktop/index.ts",
+    "./desktop-build": "./src/desktop/build.ts",
+    "./bundle-runtime": "./scripts/bundle-runtime.mjs",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "runtime:prepare": "node scripts/prepare-runtime.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@openclaw/gateway-client": "2026.11.10",
+    "cross-spawn": "^7.0.6"
+  },
+  "devDependencies": {
+    "@types/cross-spawn": "^6.0.6",
+    "@types/node": "catalog:",
+    "typescript": "~5.9.3"
+  }
+}

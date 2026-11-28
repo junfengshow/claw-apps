@@ -1,0 +1,64 @@
+/* 使用语义变量区分背景、侧栏和操作状态，两个客户端共用。 */
+:root {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--surface);
+  font-synthesis: none;
+  --surface: #f7f8f6;
+  --sidebar: #eeefed;
+  --panel: #fdfdfc;
+  --ink: #202422;
+  --muted: #5e665f;
+  --line: #dfe2dd;
+  --line-strong: #c4cac3;
+  --soft: #edf0ec;
+  --hover: #e4e8e2;
+  --accent: #286447;
+  --accent-hover: #1f533b;
+  --accent-ink: #22573e;
+  --accent-panel: #e4efe6;
+  --accent-line: #b9d2be;
+  --on-accent: #ffffff;
+  --focus: #387953;
+  --status-idle: #7a837c;
+  --status-pending: #8a6526;
+  --danger: #983e34;
+  --alert: #faeeeb;
+  --shadow: 0 5px 20px #14241b0d;
+  --overlay: #141a1766;
+  --radius-control: 9px;
+  --radius-card: 15px;
+  --radius-chat: 19px;
+  --control-height: 36px;
+  --sidebar-width: clamp(228px, 20vw, 264px);
+  --conversation-width: 900px;
+  --conversation-gutter: clamp(22px, 4vw, 44px);
+}
+
+/* 主题变量也覆盖原生控件和 Markdown 内容，切换时不需要逐个组件更新。 */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #171a18;
+  --sidebar: #202320;
+  --panel: #252925;
+  --ink: #edf0ec;
+  --muted: #aeb7ae;
+  --line: #353b35;
+  --line-strong: #515a52;
+  --soft: #292f2a;
+  --hover: #303731;
+  --accent: #9dd6af;
+  --accent-hover: #b5e3c4;
+  --accent-ink: #b5dfc1;
+  --accent-panel: #2a392e;
+  --accent-line: #435f4a;
+  --on-accent: #152b1f;
+  --focus: #95cea8;
+  --status-idle: #8e998f;
+  --status-pending: #d7b272;
+  --danger: #ffb6ab;
+  --alert: #3e2b28;
+  --shadow: 0 6px 22px #0004;
+  --overlay: #0009;
+}

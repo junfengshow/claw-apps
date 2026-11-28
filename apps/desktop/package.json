@@ -1,0 +1,40 @@
+{
+  "name": "@claw-apps/desktop",
+  "version": "0.1.0",
+  "description": "OpenClaw Agent 工作台桌面端",
+  "private": true,
+  "type": "module",
+  "main": "./out/main/main.js",
+  "scripts": {
+    "preinstall": "pnpm -C ../../packages install --frozen-lockfile",
+    "dev": "node scripts/prepare-electron.mjs && electron-vite dev",
+    "build": "electron-vite build",
+    "runtime:prepare": "pnpm -C ../../packages/openclaw runtime:prepare",
+    "package": "pnpm run build && pnpm run runtime:prepare && node scripts/package.mjs",
+    "start": "node scripts/prepare-electron.mjs && electron-vite preview",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@claw-apps/openclaw": "link:../../packages/openclaw",
+    "@claw-apps/ui": "link:../../packages/ui",
+    "@claw-apps/views": "link:../../packages/views",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router": "^7.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "electron-vite": "^6.0.0",
+    "vite": "^8.4.0",
+    "typescript": "~5.9.3"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "@claw-apps/views",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@claw-apps/openclaw": "workspace:*",
+    "@claw-apps/ui": "workspace:*",
+    "lucide-react": "^0.577.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-router": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "typescript": "~5.9.3"
+  }
+}

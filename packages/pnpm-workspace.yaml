@@ -1,0 +1,8 @@
+packages:
+  - '*'
+
+catalog:
+  '@types/node': ^24.0.0
+  '@types/react': ^19.2.0
+  react: ^19.2.0
+  react-router: ^7.18.0

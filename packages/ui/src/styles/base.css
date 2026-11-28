@@ -1,0 +1,16 @@
+:root { scrollbar-color: var(--line-strong) transparent; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button, select { cursor: pointer; }
+button:disabled, select:disabled { cursor: default; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+svg { flex-shrink: 0; }
+
+/* 只过渡控件颜色，输入和页面切换保持即时。 */
+@media (prefers-reduced-motion: no-preference) {
+  .button, .icon-button, .sidebar__link, .settings__tab {
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+}
