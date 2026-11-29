@@ -2,6 +2,7 @@ import { constants, existsSync } from "node:fs";
 import { cp, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import {
+  appAgentTemplatesPath,
   bundledPluginsPath,
   LOCAL_PLUGIN_INDEX,
   runtimeAgentsPath,
@@ -129,7 +130,17 @@ export async function prepareLocalAssets(packageDir, runtimeDir, openclawEntry, 
   try {
     // 第一步，在临时目录准备 Agent 和插件。任一插件构建失败时沿用上次成功的运行时。
     const agents = runtimeAgentsPath(temporary);
-    await cp(join(packageDir, "agents"), agents, copyPackage);
+    const apps = join(packageDir, "../../apps");
+    const templates = (await readdir(apps, { withFileTypes: true })).flatMap((entry) => {
+      if (!entry.isDirectory()) return [];
+      const source = appAgentTemplatesPath(join(apps, entry.name));
+      return existsSync(source) ? [{ name: entry.name, source }] : [];
+    });
+    // 共享默认模板和各应用的 Agent 目录分别发布，保留各 Agent 自己的资料和 Skill。
+    await Promise.all([
+      cp(join(packageDir, "agents", "main"), join(agents, "main"), copyPackage),
+      ...templates.map(({ name, source }) => cp(source, join(agents, name), copyPackage)),
+    ]);
     const plugins = await stagePluginExtensions({
       packageDir,
       runtimeDir,

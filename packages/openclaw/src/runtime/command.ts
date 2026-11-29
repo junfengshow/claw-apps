@@ -15,11 +15,14 @@ export function resolveRuntimePath(resourcesDir?: string) {
 export interface BundledGatewayRuntime {
   root: string;
   stateDir: string;
+  defaultPort?: number;
   required: boolean;
   // 源码启动的网关会同步 runtime:prepare 生成的模板。
   development?: boolean;
   // 安装版可传入主进程构建产物中携带的模板路径。
   mainWorkspaceTemplates?: string;
+  // 应用 ID 对应构建后的覆盖模板目录，未提供目录时使用共享默认模板。
+  agentTemplate?: string;
 }
 
 export interface GatewayCommand {

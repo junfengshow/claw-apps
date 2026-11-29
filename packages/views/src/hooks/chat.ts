@@ -12,6 +12,8 @@ interface Run {
   local?: boolean;
 }
 
+type TranscriptMessage = ChatMessage & { runId?: string };
+
 const sessionTitleLength = 20;
 const characters = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
@@ -54,7 +56,7 @@ async function encodeAttachment({ file, origin }: DraftAttachment): Promise<Chat
 export function useChat(sessionKey: string, refreshSessions: () => void, syncChannelMessages = false) {
   const { gateway, status } = useApp();
   const connected = status.phase === "connected";
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<TranscriptMessage[]>([]);
   const [run, setRun] = useState<Run | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -91,7 +93,16 @@ export function useChat(sessionKey: string, refreshSessions: () => void, syncCha
         defaultModel: modelRef(history.defaults?.model, history.defaults?.modelProvider),
         goal: history.sessionInfo?.goal,
       });
-      setMessages(readChatMessages(history.messages));
+      setMessages((items) => {
+        const stored: TranscriptMessage[] = readChatMessages(history.messages);
+        const latest = items.at(-1);
+        const saved = stored.at(-1);
+        // 历史确认了同一条回复时沿用运行 ID，让正在显示的文字继续打完。
+        if (latest?.runId && saved?.role === "assistant" && saved.text === latest.text) {
+          stored[stored.length - 1] = { ...saved, runId: latest.runId };
+        }
+        return stored;
+      });
       // 读取历史期间可能已收到增量，只有回复没有变化时才恢复网关快照中的运行。
       if (restoreRun && runVersion.current === observedRunVersion) {
         const current = history.inFlightRun;
@@ -127,9 +138,10 @@ export function useChat(sessionKey: string, refreshSessions: () => void, syncCha
       if (chat.state === "delta") {
         if (current && current.id !== chat.runId) return;
         const previous = current?.text ?? "";
-        const next = typeof chat.deltaText === "string"
-          ? (chat.replace ? "" : previous) + chat.deltaText
-          : readChatText(chat.message) || previous;
+        // 完整快照已包含本次增量。只有没有快照时，才拼接增量或按替换标记重置正文。
+        const next = chat.message != null
+          ? readChatText(chat.message)
+          : (chat.replace ? "" : previous) + (chat.deltaText ?? "");
         updateRun({ ...current, id: chat.runId, text: next });
         return;
       }
@@ -138,7 +150,11 @@ export function useChat(sessionKey: string, refreshSessions: () => void, syncCha
         updateRun(null);
         const text = readChatText(chat.message) || current?.text || "";
         if (text.trim() && text.trim() !== "NO_REPLY" && current) {
-          setMessages((items) => [...items, { role: "assistant", text }]);
+          // 正常完成时沿用流式消息的 ID，即使网关只发了最终正文，也能逐步显示。
+          setMessages((items) => [
+            ...items,
+            { role: "assistant", text, runId: chat.state === "final" ? current.id : undefined },
+          ]);
         }
         if (chat.state === "error") setError(chat.errorMessage ?? "Agent 运行失败。");
       }
@@ -153,13 +169,15 @@ export function useChat(sessionKey: string, refreshSessions: () => void, syncCha
     };
   }, [connected, gateway, loadHistory, refreshSessions, sessionKey, syncChannelMessages, updateRun]);
 
-  async function send(draft: ChatDraft) {
+  async function send(draft: ChatDraft, prepareText?: (text: string) => string) {
     const readRun = () => activeRun.current;
-    const text = draft.text.trim();
-    const message = draft.goal ? text.normalize("NFC") : text;
-    if (!connected || loading || preparing.current || readRun() || (!message && (draft.goal || !draft.files.length))) {
+    const draftText = draft.text.trim();
+    const text = draft.goal ? draftText.normalize("NFC") : draftText;
+    if (!connected || loading || preparing.current || readRun() || (!text && (draft.goal || !draft.files.length))) {
       return false;
     }
+    // 任务选项只补充发送给网关的首条普通消息，会话标题仍取自用户草稿或附件。
+    const message = draft.goal ? text : prepareText?.(text) ?? text;
     const idempotencyKey = crypto.randomUUID();
     preparing.current = true;
 
@@ -191,7 +209,7 @@ export function useChat(sessionKey: string, refreshSessions: () => void, syncCha
         try {
           const created = await gateway.request("sessions.create", {
             key: sessionKey,
-            displayName: firstMessageTitle(message || attachments[0]?.fileName || "新会话"),
+            displayName: firstMessageTitle(text || attachments[0]?.fileName || "新会话"),
             ...(patch.model ? { model: patch.model } : {}),
             ...(patch.permissionMode ? { permissionMode: patch.permissionMode } : {}),
             ...(patch.toolOverrides ? { toolOverrides: patch.toolOverrides } : {}),

@@ -6,7 +6,7 @@
   "type": "module",
   "main": "./out/main/main.js",
   "scripts": {
-    "preinstall": "pnpm -C ../../packages/views install --frozen-lockfile && pnpm -C ../../packages/desktop-logger install --frozen-lockfile",
+    "preinstall": "pnpm -C ../../packages/desktop-electron install --frozen-lockfile",
     "dev": "node scripts/prepare-electron.mjs && electron-vite dev",
     "build": "electron-vite build",
     "runtime:prepare": "pnpm -C ../../packages/openclaw runtime:prepare",
@@ -17,7 +17,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@claw-apps/desktop-logger": "link:../../packages/desktop-logger",
+    "@claw-apps/desktop-electron": "link:../../packages/desktop-electron",
     "@claw-apps/openclaw": "link:../../packages/openclaw",
     "@claw-apps/ui": "link:../../packages/ui",
     "@claw-apps/views": "link:../../packages/views",

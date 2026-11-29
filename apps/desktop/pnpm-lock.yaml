@@ -8,9 +8,9 @@ importers:
 
   .:
     dependencies:
-      '@claw-apps/desktop-logger':
-        specifier: link:../../packages/desktop-logger
-        version: link:../../packages/desktop-logger
+      '@claw-apps/desktop-electron':
+        specifier: link:../../packages/desktop-electron
+        version: link:../../packages/desktop-electron
       '@claw-apps/openclaw':
         specifier: link:../../packages/openclaw
         version: link:../../packages/openclaw

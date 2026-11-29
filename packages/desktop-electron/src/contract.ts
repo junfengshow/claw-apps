@@ -1,6 +1,10 @@
 import type { LogLevel, LogScope } from "@claw-apps/desktop-logger/contract";
 import type { DesktopLogEntry } from "@claw-apps/desktop-logger/reader";
+import type { GatewayAdapter } from "@claw-apps/openclaw/gateway";
+import type { ChannelSettingsAdapter } from "@claw-apps/openclaw/settings/channels";
+import type { ModelSettingsAdapter } from "@claw-apps/openclaw/settings/models";
 
+// preload 和渲染进程共用桥接契约，日志窗口使用固定的本机页面入口。
 export const DESKTOP_LOGS_HASH = "#/logs";
 
 export const DESKTOP_LOGS_IPC = {
@@ -40,6 +44,10 @@ export interface DesktopLogs {
 
 declare global {
   interface Window {
+    clawGateway: GatewayAdapter;
+    clawModelSettings: ModelSettingsAdapter;
+    clawChannelSettings: ChannelSettingsAdapter;
+    clawUsesInsetTitleBar: boolean;
     clawDesktopLogs: DesktopLogs;
   }
 }

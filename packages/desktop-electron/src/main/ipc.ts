@@ -1,12 +1,10 @@
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
 import type { LogFields, LogWriter } from "@claw-apps/desktop-logger/contract";
 import {
-  appSessionPrefix,
-  DEFAULT_GATEWAY_PORT,
   errorMessage,
   GATEWAY_IPC,
   GATEWAY_METHODS,
-  isAppSessionId,
+  isAppSessionKey,
   isDevelopmentGatewayUrl,
   type GatewayAdapter,
   type GatewayConnection,
@@ -70,6 +68,8 @@ export function checkDesktopSender(
 }
 
 export function registerDesktopIpc({
+  appId,
+  localGatewayPort,
   rendererUrl,
   getWindow,
   gateway,
@@ -77,6 +77,8 @@ export function registerDesktopIpc({
   channelSettings,
   write,
 }: {
+  appId: string;
+  localGatewayPort: number;
   rendererUrl: string;
   getWindow: () => BrowserWindow | undefined;
   gateway: GatewayAdapter;
@@ -162,6 +164,7 @@ export function registerDesktopIpc({
   ipcMain.handle(GATEWAY_IPC.request, (event, method: GatewayMethod, input) => {
     checkSender(event);
     if (!GATEWAY_METHODS.includes(method)) throw new Error("不支持此网关操作。");
+    // 条件 1，普通会话设置只转发输入框支持的字段。
     if (method === "sessions.patch" && input?.archived !== true) {
       const {
         key,
@@ -182,7 +185,6 @@ export function registerDesktopIpc({
       ) {
         throw new Error("会话设置无效。");
       }
-      // 设置入口只转发输入框支持的字段，归档与删除仍走下面的会话归属校验。
       return requestGateway(method, {
         key,
         expectedSessionId,
@@ -192,14 +194,13 @@ export function registerDesktopIpc({
         expectedToolOverrides,
       });
     }
+    // 条件 2，归档或删除前校验会话归属，只处理当前应用创建的会话。
     if (method === "sessions.patch" || method === "sessions.delete") {
       const { key, expectedSessionId } = input ?? {};
       const agentId = typeof key === "string" ? key.split(":")[1] : undefined;
-      const prefix = agentId && appSessionPrefix("desktop", agentId);
       if (
-        !prefix ||
-        !key.startsWith(prefix) ||
-        !isAppSessionId(key.slice(prefix.length)) ||
+        !agentId ||
+        !isAppSessionKey(key, appId, agentId) ||
         typeof expectedSessionId !== "string" ||
         !expectedSessionId
       ) {
@@ -232,11 +233,11 @@ export function registerDesktopIpc({
       "channels",
       operation,
       async () => {
-        if (input?.action === "cancel") return channelSettings.request(DEFAULT_GATEWAY_PORT, input);
+        if (input?.action === "cancel") return channelSettings.request(localGatewayPort, input);
         const status = await gateway.getStatus();
         if (
           status.phase === "idle" ||
-          (status.mode !== "local" && !isDevelopmentGatewayUrl(status.url))
+          (status.mode !== "local" && !isDevelopmentGatewayUrl(status.url, localGatewayPort))
         ) {
           return { phase: "error" as const, message: "连接本机网关后可配置通道。" };
         }
@@ -246,10 +247,7 @@ export function registerDesktopIpc({
         ) {
           return { phase: "error" as const, message: "本机网关尚未就绪，请连接后重试。" };
         }
-        return channelSettings.request(
-          Number(new URL(status.url).port) || DEFAULT_GATEWAY_PORT,
-          input,
-        );
+        return channelSettings.request(Number(new URL(status.url).port) || localGatewayPort, input);
       },
       (result) => {
         if (result.phase === "error") return "error";

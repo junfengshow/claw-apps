@@ -1,0 +1,41 @@
+{
+  "name": "@claw-apps/desktop-electron",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./main": "./src/main/index.ts",
+    "./preload": "./src/preload.ts",
+    "./renderer": "./src/renderer/index.ts",
+    "./build/vite-config": "./scripts/vite-config.ts",
+    "./build/prepare-electron": "./scripts/prepare-electron.mjs",
+    "./build/package-app": "./scripts/package-app.mjs"
+  },
+  "scripts": {
+    "preinstall": "pnpm -C ../views install --frozen-lockfile && pnpm -C ../desktop-logger install --frozen-lockfile",
+    "format": "prettier --write . --ignore-path ../../.gitignore --ignore-path ../../.prettierignore",
+    "format:check": "prettier --check . --ignore-path ../../.gitignore --ignore-path ../../.prettierignore",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@claw-apps/desktop-logger": "link:../desktop-logger",
+    "@claw-apps/openclaw": "link:../openclaw",
+    "@claw-apps/ui": "link:../ui",
+    "@claw-apps/views": "link:../views"
+  },
+  "peerDependencies": {
+    "electron": "45.5.0",
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "electron-vite": "^6.0.0",
+    "prettier": "3.10.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.0"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}

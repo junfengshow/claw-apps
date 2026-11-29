@@ -1,6 +1,6 @@
 import { Button } from "@claw-apps/ui";
 import { useEffect, useState } from "react";
-import type { DesktopLogSummary } from "../../shared/desktop-logs";
+import type { DesktopLogSummary } from "../contract.ts";
 import { formatLogTime, logEventLabel, sourceLabels } from "./log-format";
 import "./logs.css";
 

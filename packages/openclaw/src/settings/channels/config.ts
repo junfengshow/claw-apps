@@ -27,7 +27,7 @@ export async function createChannelCli(
 ): Promise<ChannelCli> {
   const command = await resolveGatewayCommand(runtime);
   await mkdir(runtime.stateDir, { recursive: true, mode: 0o700 });
-  await ensureLocalGatewayConfig(runtime.stateDir);
+  await ensureLocalGatewayConfig(runtime.stateDir, port);
   return {
     command,
     env: {

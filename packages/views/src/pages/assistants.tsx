@@ -8,7 +8,7 @@ import { useAssistantContext } from "../hooks/assistant-context";
 import { useChannels } from "../hooks/channels";
 import { useApp } from "../hooks/gateway";
 import type { WorkspaceState } from "../hooks/workspace";
-import { AgentLanding, agentName, agentPath, sessionName } from "./agents";
+import { AgentLanding, agentName, agentPath, newTaskPath, sessionName } from "./agents";
 
 export const assistantSettingsPath = "/settings?tab=assistant";
 
@@ -58,9 +58,9 @@ function AssistantConversation({ agent, sessionList }: {
   const deleted = sessionList.deletedKey === localKey;
   const chatSessions = [...assistantSessions, ...sessionList.sessions]
     .map((session) => ({ key: session.key, label: sessionName(session) }));
-  const newSession = () => { void navigate(`${agentPath(agent.id)}?session=${crypto.randomUUID()}`); };
+  const newSession = () => { void navigate(newTaskPath(agent.id)); };
   function selectSession(key: string) {
-    if (key.startsWith(localPrefix)) void navigate(`${agentPath(agent.id)}?session=${key.slice(localPrefix.length)}`);
+    if (key.startsWith(localPrefix)) void navigate(agentPath(agent.id, key.slice(localPrefix.length)));
     else setSearch({ agent: agent.id, channelSession: key });
   }
 

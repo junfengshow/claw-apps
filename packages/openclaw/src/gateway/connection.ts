@@ -1,7 +1,18 @@
 // 网关连接参数和每个应用各自保存的连接偏好。
 export const DEFAULT_GATEWAY_PORT = 18789;
-export const DEFAULT_GATEWAY_URL = `ws://127.0.0.1:${DEFAULT_GATEWAY_PORT}`;
+export const DEFAULT_GATEWAY_URL = localGatewayUrl(DEFAULT_GATEWAY_PORT);
 export const GATEWAY_STARTUP_TIMEOUT_MS = 90_000;
+
+export type LocalGatewayProfile = { directoryName: string; port: number };
+
+export const DEFAULT_LOCAL_GATEWAY: LocalGatewayProfile = {
+  directoryName: ".claw-apps",
+  port: DEFAULT_GATEWAY_PORT,
+};
+
+export function localGatewayUrl(port: number) {
+  return `ws://127.0.0.1:${port}`;
+}
 
 export type GatewayConnection = (
   { mode: "local"; port: number } | { mode: "remote"; url: string; token: string }
@@ -24,21 +35,24 @@ export function gatewayPreferencesKey(appId: string) {
 export function readGatewayPreferences(
   appId: string,
   supportsLocalGateway = false,
+  defaultPort = DEFAULT_GATEWAY_PORT,
 ): GatewayPreferences {
   const defaults: GatewayPreferences = {
     mode: supportsLocalGateway ? "local" : "remote",
-    url: DEFAULT_GATEWAY_URL,
-    port: DEFAULT_GATEWAY_PORT,
+    url: localGatewayUrl(defaultPort),
+    port: defaultPort,
   };
   try {
-    const saved = JSON.parse(
-      localStorage.getItem(gatewayPreferencesKey(appId)) ?? "null",
-    ) as Partial<GatewayPreferences> | null;
+    const saved = JSON.parse(localStorage.getItem(gatewayPreferencesKey(appId)) ?? "null") as
+      (Partial<GatewayPreferences> & { defaultPort?: number }) | null;
     if (saved) {
+      const mode = supportsLocalGateway && saved.mode === "local" ? "local" : "remote";
+      // 旧记录默认用 18789。只有本机端口等于保存时的默认值，才随应用默认值切换。
+      const followsDefault = saved.port === (saved.defaultPort ?? DEFAULT_GATEWAY_PORT);
       return {
-        mode: supportsLocalGateway && saved.mode === "local" ? "local" : "remote",
+        mode,
         url: typeof saved.url === "string" ? saved.url : defaults.url,
-        port: typeof saved.port === "number" ? saved.port : defaults.port,
+        port: typeof saved.port === "number" && !followsDefault ? saved.port : defaults.port,
         manageConnectors: saved.manageConnectors === true,
       };
     }
@@ -48,8 +62,19 @@ export function readGatewayPreferences(
   return defaults;
 }
 
-export function isDevelopmentGatewayUrl(url: string) {
-  return URL.parse(url.trim())?.href === `${DEFAULT_GATEWAY_URL}/`;
+export function writeGatewayPreferences(
+  appId: string,
+  preferences: GatewayPreferences,
+  defaultPort: number,
+) {
+  localStorage.setItem(
+    gatewayPreferencesKey(appId),
+    JSON.stringify({ ...preferences, defaultPort }),
+  );
+}
+
+export function isDevelopmentGatewayUrl(url: string, port = DEFAULT_GATEWAY_PORT) {
+  return URL.parse(url.trim())?.href === `${localGatewayUrl(port)}/`;
 }
 
 export type GatewayStatus =

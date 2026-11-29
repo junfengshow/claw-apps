@@ -2,7 +2,7 @@ import { isLogLevel, isLogScope, LOG_LEVELS, LOG_SCOPES } from "@claw-apps/deskt
 import { Button, DestructiveActionDialog } from "@claw-apps/ui";
 import { useTheme } from "@claw-apps/views";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { DesktopLogLevel, DesktopLogPage, DesktopLogSource } from "../../shared/desktop-logs";
+import type { DesktopLogLevel, DesktopLogPage, DesktopLogSource } from "../contract.ts";
 import { formatLogTime, logEventLabel, sourceLabels } from "./log-format";
 import "./logs.css";
 

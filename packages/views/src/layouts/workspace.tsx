@@ -1,19 +1,31 @@
 import { PanelLeft, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, Outlet, useMatch, useSearchParams } from "react-router";
-import logo from "@claw-apps/ui/icons/logo/logo-red-52.png";
-import { WorkspaceSidebar } from "../components/workspace-sidebar";
+import defaultLogo from "@claw-apps/ui/icons/logo/logo-red-52.png";
+import { WorkspaceSidebar, type WorkspaceNavigationItem } from "../components/workspace-sidebar";
 import { useApp } from "../hooks/gateway";
 import { useWorkspace } from "../hooks/workspace";
 import type { WorkspaceFeature } from "../pages/features";
 
-// 两端共用工作区布局，功能导航和页面路由由各端声明。
-export function WorkspaceLayout({ features }: { features: readonly WorkspaceFeature[] }) {
-  const { name } = useApp();
+// 工作区布局由各端共用，各端可以声明自己的功能入口。
+export function WorkspaceLayout({
+  features,
+  navigationItems = [],
+  entryAgentId,
+}: {
+  features: readonly WorkspaceFeature[];
+  navigationItems?: readonly WorkspaceNavigationItem[];
+  entryAgentId?: string;
+}) {
+  const { name, logo = defaultLogo } = useApp();
   const route = useMatch("/agents/:agentId");
   const assistant = useMatch("/assistants");
+  const newTask = useMatch("/tasks/new");
   const [search] = useSearchParams();
-  const workspace = useWorkspace(route?.params.agentId ?? (assistant ? search.get("agent") ?? undefined : undefined));
+  // 顶层入口可绑定指定 Agent。分组链接和已有会话链接仍使用各自的 Agent。
+  const agentId =
+    route?.params.agentId ?? (assistant || newTask ? search.get("agent") ?? entryAgentId : undefined);
+  const workspace = useWorkspace(agentId);
   const [menuOpen, setMenuOpen] = useState(false);
   const sidebarId = useId();
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -43,7 +55,12 @@ export function WorkspaceLayout({ features }: { features: readonly WorkspaceFeat
             <X size={19} />
           </button>
         </div>
-        <WorkspaceSidebar workspace={workspace} features={features} onNavigate={closeMenu} />
+        <WorkspaceSidebar
+          workspace={workspace}
+          features={features}
+          navigationItems={navigationItems}
+          onNavigate={closeMenu}
+        />
       </aside>
       <main className="app-main">
         <div className="mobile-bar">

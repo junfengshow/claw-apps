@@ -118,7 +118,9 @@ export function createDesktopGateway(
   ) => enqueue(async () => {
     if (recovery && (gateway !== recovery.client || status.phase !== "connecting")) return;
     const { mode } = connection;
-    const port = mode === "local" ? connection.port || DEFAULT_GATEWAY_PORT : undefined;
+    const port = mode === "local"
+      ? connection.port || runtime?.defaultPort || DEFAULT_GATEWAY_PORT
+      : undefined;
     const url = mode === "local"
       ? `ws://127.0.0.1:${port}`
       : normalizeGatewayUrl(connection.url);

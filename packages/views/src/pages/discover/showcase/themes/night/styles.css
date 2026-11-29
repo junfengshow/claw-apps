@@ -1,0 +1,148 @@
+.showcase[data-showcase-theme="night"] {
+  --surface: #161223;
+  --panel: #211a34;
+  --ink: #f7f2ff;
+  --muted: #c6bbd6;
+  --line: #493c61;
+  --accent: #e1fd92;
+  --accent-ink: #e1fd92;
+  --on-accent: #253019;
+  --focus: #e0ff98;
+  --radius: 6px;
+  --media-radius: 10px;
+  --reveal-from: translateY(31px) scale(0.965);
+  --hero-image-from: scale(1.14);
+  --hero-copy-from: translateY(32px);
+  --hover-image: scale(1.095);
+  color-scheme: dark;
+}
+[data-showcase-theme="night"] .showcase-nav {
+  background: #161223f2;
+}
+[data-showcase-theme="night"] .showcase-hero {
+  background: #221735;
+}
+[data-showcase-theme="night"] .showcase-hero__layout {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: clamp(530px, 78vh, 800px);
+  grid-template-columns: minmax(0, 1fr);
+  text-align: center;
+}
+[data-showcase-theme="night"] .showcase-hero__copy {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+}
+[data-showcase-theme="night"] .showcase-hero h1 {
+  font-size: clamp(44px, 8cqi, 118px);
+}
+[data-showcase-theme="night"] .showcase-hero h1 span:last-child {
+  color: var(--accent);
+}
+[data-showcase-theme="night"] .showcase-hero__description {
+  margin-inline: auto;
+  color: #eee7f8;
+}
+[data-showcase-theme="night"] .showcase-actions {
+  justify-content: center;
+}
+[data-showcase-theme="night"] .showcase-hero__visual {
+  position: absolute;
+  inset: 0;
+}
+[data-showcase-theme="night"] .showcase-hero__frame {
+  position: relative;
+  height: 100%;
+  border-radius: 0;
+  aspect-ratio: auto;
+}
+[data-showcase-theme="night"] .showcase-hero__frame img {
+  filter: saturate(0.52) hue-rotate(16deg);
+  object-position: 50% 58%;
+}
+[data-showcase-theme="night"] .showcase-hero__frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 23% 18%, #8165ae38, transparent 60%),
+    linear-gradient(135deg, #161329e5, #231937b8 56%, #191229e8);
+}
+[data-showcase-theme="night"] .showcase-hero figcaption {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 17px;
+  color: #f2e8fc;
+}
+[data-showcase-theme="night"] .showcase-work {
+  background: radial-gradient(ellipse at 85% 24%, #322347 0, transparent 58%);
+}
+[data-showcase-theme="night"] .showcase-project__media img {
+  filter: saturate(0.68);
+}
+[data-showcase-theme="night"]
+  .showcase-project:is(:hover, :focus-visible)
+  .showcase-project__media
+  img {
+  filter: saturate(1);
+}
+[data-showcase-theme="night"] .showcase-project:is(:hover, :focus-visible) {
+  box-shadow: 0 12px 36px #0b081694;
+}
+[data-showcase-theme="night"] .showcase-steps li > span {
+  color: #e1fd92;
+}
+[data-showcase-theme="night"] .showcase-services li {
+  background: linear-gradient(145deg, #31244d, #211a34);
+}
+[data-showcase-theme="night"] .showcase-story {
+  background: #191326;
+}
+[data-showcase-theme="night"] .showcase-story__layout > div {
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: 18px;
+}
+@keyframes showcase-night-halo {
+  from {
+    opacity: 0.15;
+    transform: translateX(-10%) scale(0.86);
+  }
+  to {
+    opacity: 0.7;
+    transform: translateX(0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-showcase-theme="night"] .showcase-project {
+    transition:
+      transform 0.32s ease,
+      box-shadow 0.32s ease;
+  }
+  [data-showcase-theme="night"] .showcase-project:is(:hover, :focus-visible) {
+    transform: translateY(-5px);
+  }
+  [data-showcase-theme="night"] .showcase-project__media img {
+    transition:
+      transform 0.48s cubic-bezier(0.2, 0.75, 0.2, 1),
+      filter 0.32s ease;
+  }
+  [data-showcase-theme="night"] .showcase-hero__layout::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 69% 3%, #a98cd94d, transparent 52%);
+    animation: showcase-night-halo 1.45s ease both;
+  }
+}
+@container showcase (max-width: 695px) {
+  [data-showcase-theme="night"] .showcase-hero__layout {
+    min-height: 530px;
+  }
+  [data-showcase-theme="night"] .showcase-hero h1 {
+    font-size: clamp(37px, 9.4cqi, 68px);
+  }
+}

@@ -1,0 +1,141 @@
+.showcase[data-showcase-theme="blueprint"] {
+  --surface: #eef5fc;
+  --panel: #f9fcff;
+  --ink: #152c46;
+  --muted: #4c6178;
+  --line: #c4d6e7;
+  --accent: #215f9e;
+  --accent-ink: #204e81;
+  --on-accent: #fbfdff;
+  --focus: #1e609c;
+  --radius: 4px;
+  --media-radius: 2px;
+  --reveal-from: translateY(-7px);
+  --reveal-mask: inset(0 0 70% 0);
+  --hero-copy-from: translateX(-21px);
+  --hero-image-from: translateY(-4%) scale(1.06);
+  --hover-image: scale(1.02);
+}
+[data-showcase-theme="blueprint"] .showcase-nav {
+  background: #f8fcff;
+}
+[data-showcase-theme="blueprint"] .showcase-brand span {
+  border: 2px solid var(--accent);
+  border-radius: 0;
+  box-shadow: inset 0 0 0 3px #e2edf9;
+  transform: none;
+}
+[data-showcase-theme="blueprint"] .showcase-nav nav,
+[data-showcase-theme="blueprint"] .showcase-eyebrow,
+[data-showcase-theme="blueprint"] .showcase-count,
+[data-showcase-theme="blueprint"] figcaption {
+  font-family: var(--mono);
+}
+[data-showcase-theme="blueprint"] .showcase-hero {
+  background-color: #eff6fd;
+  background-image:
+    linear-gradient(#93b7d538 1px, transparent 1px),
+    linear-gradient(90deg, #93b7d538 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+[data-showcase-theme="blueprint"] .showcase-hero__layout {
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+}
+[data-showcase-theme="blueprint"] .showcase-hero h1 {
+  font-size: clamp(36px, 5.3cqi, 80px);
+}
+[data-showcase-theme="blueprint"] .showcase-hero__copy {
+  align-self: center;
+  padding: 17px 10px 17px 17px;
+  border-inline-start: 3px solid var(--accent);
+  background: #eff6fddd;
+}
+[data-showcase-theme="blueprint"] .showcase-hero__visual {
+  padding: 10px;
+  border: 1px dashed var(--accent);
+}
+[data-showcase-theme="blueprint"] .showcase-hero__frame {
+  position: relative;
+  aspect-ratio: 1.36;
+}
+[data-showcase-theme="blueprint"] .showcase-hero figcaption {
+  color: var(--accent-ink);
+}
+[data-showcase-theme="blueprint"] .showcase-section__head {
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--accent);
+}
+[data-showcase-theme="blueprint"] .showcase-projects {
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+[data-showcase-theme="blueprint"] .showcase-project {
+  border: 0;
+}
+[data-showcase-theme="blueprint"] .showcase-project:hover {
+  background: #daeafd;
+}
+[data-showcase-theme="blueprint"] .showcase-project__media {
+  aspect-ratio: 1.55;
+}
+[data-showcase-theme="blueprint"] .showcase-approach__layout {
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+}
+[data-showcase-theme="blueprint"] .showcase-steps li {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+[data-showcase-theme="blueprint"] .showcase-steps li > span {
+  border-inline-end: 1px solid var(--line);
+  font-size: 19px;
+}
+[data-showcase-theme="blueprint"] .showcase-services ul {
+  gap: 0;
+  border-block: 1px solid var(--line);
+}
+[data-showcase-theme="blueprint"] .showcase-services li {
+  border: 0;
+  border-inline-start: 1px solid var(--line);
+  background: transparent;
+}
+@keyframes showcase-blueprint-scan {
+  from {
+    top: 0;
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  83% {
+    opacity: 0.75;
+  }
+  to {
+    top: 100%;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-showcase-theme="blueprint"] .showcase-hero__frame::after {
+    content: "";
+    position: absolute;
+    width: 100%;
+    height: 2px;
+    left: 0;
+    background: #e7f6ff;
+    box-shadow: 0 0 20px 4px #9dd9ff9e;
+    animation: showcase-blueprint-scan 1.25s ease both;
+  }
+}
+@container showcase (max-width: 695px) {
+  [data-showcase-theme="blueprint"] .showcase-hero__layout,
+  [data-showcase-theme="blueprint"] .showcase-approach__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-showcase-theme="blueprint"] .showcase-hero h1 {
+    font-size: clamp(37px, 9cqi, 68px);
+  }
+  [data-showcase-theme="blueprint"] .showcase-services li {
+    border-inline-start: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}

@@ -2,12 +2,13 @@ import {
   ArrowUp, Check, ChevronDown, CircleAlert, Cpu, MessageSquare, Paperclip, PenLine, Plug,
   Plus, Shield, Square, Target, X,
 } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import {
   errorMessage, type ChatAttachment, type GatewayModel, type McpConnector, type PermissionMode, type SessionSettings,
 } from "@claw-apps/openclaw/gateway";
 import { Button } from "@claw-apps/ui";
 import { ChatSketch } from "./chat-sketch";
+import { MessageEditor } from "./message-editor";
 
 const permissionOptions: { value: PermissionMode | null; label: string; hint?: string }[] = [
   { value: null, label: "默认权限" },
@@ -19,6 +20,7 @@ const permissionOptions: { value: PermissionMode | null; label: string; hint?: s
 const maxFiles = 10;
 const maxImageBytes = 6 * 1024 ** 2;
 const maxTotalBytes = 18 * 1024 ** 2;
+const maxGoalLength = 16000;
 
 type Menu = "add" | "sketch" | "sessions" | "permission" | "connectors" | "model";
 type Entry = { key: string; label: string };
@@ -45,6 +47,7 @@ export interface ChatComposerProps {
   settings: SessionSettings;
   defaultModel?: string;
   activeGoal?: string;
+  draft?: { text: string; onChange: (text: string) => void; editorRef: RefObject<HTMLDivElement | null> };
   loadModels: () => Promise<GatewayModel[]>;
   loadConnectors?: () => Promise<McpConnector[]>;
   connectorSettingsLink?: ReactNode;
@@ -58,9 +61,12 @@ export interface ChatComposerProps {
 // 输入区管理草稿和工具菜单，会话读写由调用方处理。
 export function ChatComposer({
   name, connected, loading, running, error, sessionKey, sessions, settings, defaultModel, activeGoal,
+  draft,
   loadModels, loadConnectors, connectorSettingsLink, onSubmit, onAbort, onDraftChange, onNewSession, onSelectSession,
 }: ChatComposerProps) {
-  const [text, setText] = useState("");
+  const [localText, setLocalText] = useState("");
+  const text = draft?.text ?? localText;
+  const setText = draft?.onChange ?? setLocalText;
   const [goal, setGoal] = useState(false);
   const [files, setFiles] = useState<DraftAttachment[]>([]);
   const [model, setModel] = useState<string | null>();
@@ -76,14 +82,16 @@ export function ChatComposer({
   const [sessionTarget, setSessionTarget] = useState<Entry>();
   const form = useRef<HTMLFormElement>(null);
   const popup = useRef<HTMLDivElement>(null);
-  const textarea = useRef<HTMLTextAreaElement>(null);
+  const localEditor = useRef<HTMLDivElement>(null);
+  const editor = draft?.editorRef ?? localEditor;
   const fileInput = useRef<HTMLInputElement>(null);
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const submitting = useRef(false);
   const popupId = useId();
   const hasDraft = Boolean(text.trim() || files.length || goal || model !== undefined ||
     permission !== undefined || Object.keys(connectors).length);
-  const canSend = connected && !loading && !running && !pending && Boolean(text.trim() || (!goal && files.length));
+  const goalTooLong = goal && text.trim().length > maxGoalLength;
+  const canSend = connected && !loading && !running && !pending && !goalTooLong && Boolean(text.trim() || (!goal && files.length));
   const canEdit = connected && !pending;
   const canConfigure = canEdit && !loading && !running;
   const modelValue = model === undefined ? settings.model ?? null : model;
@@ -139,7 +147,7 @@ export function ChatComposer({
 
   function closeMenu(focus?: "input" | "trigger") {
     setMenu(undefined);
-    if (focus === "input") textarea.current?.focus();
+    if (focus === "input") editor.current?.focus();
     if (focus === "trigger") menuTrigger.current?.focus();
   }
 
@@ -245,7 +253,7 @@ export function ChatComposer({
           onChange={(event) => {
             addFiles(Array.from(event.target.files ?? []));
             event.target.value = "";
-            textarea.current?.focus();
+            editor.current?.focus();
           }} />
         {activeGoal && <p className="composer__goal" title={activeGoal}><Target size={15} /><span>{activeGoal}</span></p>}
         {(goal || files.length > 0) && (
@@ -264,23 +272,12 @@ export function ChatComposer({
           </ul>
         )}
         {fileError && <p className="composer__notice" role="alert">{fileError}</p>}
-        <textarea ref={textarea} name="message" aria-label={goal ? "目标" : "消息"} value={text} rows={2}
-          disabled={!connected} readOnly={pending} maxLength={goal ? 16000 : undefined}
+        {goalTooLong && <p className="composer__notice" role="alert">目标最多 {maxGoalLength} 个字符。</p>}
+        <MessageEditor editorRef={editor} text={text} label={goal ? "目标" : "消息"}
+          disabled={!connected} readOnly={pending}
           placeholder={!connected ? "等待网关连接" : goal ? "描述要完成的目标" : `发送消息给 ${name}`}
-          onChange={(event) => setText(event.target.value)}
-          onPaste={(event) => {
-            const pasted = Array.from(event.clipboardData.files);
-            if (!pasted.length || !canEdit) return;
-            if (!event.clipboardData.getData("text/plain")) event.preventDefault();
-            addFiles(pasted, "paste");
-          }}
-          onKeyDown={(event) => {
-            // 中文输入法确认候选词时保留回车，Shift + Enter 用于换行。
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
-              event.preventDefault();
-              event.currentTarget.form?.requestSubmit();
-            }
-          }} />
+          onChange={setText} onSend={() => form.current?.requestSubmit()}
+          onPasteFiles={(files) => addFiles(files, "paste")} />
         <div className="composer__actions">
           <button type="button" className="composer__tool composer__tool--add" aria-label="添加内容"
             title="添加内容" aria-expanded={menu === "add" || menu === "sketch" || menu === "sessions"}
@@ -307,7 +304,7 @@ export function ChatComposer({
             ? <Button className="composer__send" variant="secondary" aria-label="停止生成" title="停止生成"
               onClick={onAbort} disabled={!connected}><Square size={16} /></Button>
             : <Button className="composer__send" type="submit" aria-label="发送消息" title="发送消息（Enter）"
-              disabled={!canSend || (goal && text.trim().length > 16000)}><ArrowUp size={20} /></Button>}
+              disabled={!canSend}><ArrowUp size={20} /></Button>}
           {menu && (
             <div ref={popup} id={popupId} tabIndex={-1}
               className={`composer__popover composer__popover--${placement} composer__popover--${menu}`}>

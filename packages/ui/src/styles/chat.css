@@ -26,7 +26,7 @@
 .timeline { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: thin; }
 .timeline > .page-feedback { margin: auto; }
 .chat-panel--welcome .timeline { flex: 0 0 auto; }
-.chat-panel--welcome .composer textarea { min-height: clamp(68px, 12vh, 114px); }
+.chat-panel--welcome .composer__editor { min-height: clamp(68px, 12vh, 114px); }
 .chat-welcome {
   display: grid;
   justify-items: center;
@@ -44,7 +44,7 @@
   background: var(--accent-panel);
   color: var(--accent-ink);
 }
-.chat-welcome h2 {
+.chat-welcome h1, .chat-welcome h2 {
   margin: 0;
   font-size: clamp(25px, 3.5vw, 42px);
   font-weight: 670;

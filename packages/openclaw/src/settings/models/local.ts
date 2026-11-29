@@ -36,7 +36,10 @@ async function configCommand(runtime: BundledGatewayRuntime, args: string[]) {
   });
   return exec(command.executable, [...command.args, "config", ...args], {
     cwd: runtime.stateDir,
-    env: { ...gatewayEnvironment(command), OPENCLAW_GATEWAY_PORT: String(DEFAULT_GATEWAY_PORT) },
+    env: {
+      ...gatewayEnvironment(command),
+      OPENCLAW_GATEWAY_PORT: String(runtime.defaultPort ?? DEFAULT_GATEWAY_PORT),
+    },
     timeout: 25_000,
     windowsHide: true,
   });
@@ -77,7 +80,7 @@ function needsConfigResolution(value: unknown): boolean {
 
 async function loadModelSettings(runtime: BundledGatewayRuntime): Promise<ModelSettings> {
   // 第一步，初始化缺失的配置，让网关启动前也能打开模型设置。
-  await ensureLocalGatewayConfig(runtime.stateDir);
+  await ensureLocalGatewayConfig(runtime.stateDir, runtime.defaultPort);
 
   // 第二步，普通 JSON 一次读出默认模型和 Provider，避免为每个字段启动 CLI。
   try {
@@ -109,7 +112,7 @@ async function saveModelSettings(runtime: BundledGatewayRuntime, update: ModelSe
   if (provider && (!providerUrl(provider.baseUrl) || typeof provider.api !== "string" || !/^[a-z0-9-]{1,64}$/.test(provider.api))) {
     throw new ModelSettingsError("请选择 API 类型并填写有效的 HTTP 或 HTTPS 接口地址。");
   }
-  await ensureLocalGatewayConfig(runtime.stateDir);
+  await ensureLocalGatewayConfig(runtime.stateDir, runtime.defaultPort);
 
   const operations: { path: string; value: unknown }[] = [];
   if (provider) {

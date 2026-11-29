@@ -1,94 +1,45 @@
-import { app, BrowserWindow, shell } from "electron";
-import { randomUUID } from "node:crypto";
+import { app, BrowserWindow } from "electron";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-import { createDesktopLogger } from "@claw-apps/desktop-logger";
-import type { LogWriter } from "@claw-apps/desktop-logger/contract";
+import {
+  configureWindowNavigation,
+  createDesktopDiagnostics,
+  createDesktopRuntime,
+  macInsetTitleBar,
+  observeMainProcess,
+  observeRenderer,
+  registerDesktopIpc,
+  registerDesktopLogs,
+  registerDesktopShortcuts,
+  resolveDesktopPaths,
+  windowWebPreferences,
+} from "@claw-apps/desktop-electron/main";
+import { DEFAULT_LOCAL_GATEWAY } from "@claw-apps/openclaw/gateway";
 import { createDesktopGateway } from "@claw-apps/openclaw/gateway/desktop";
-import { localGatewayStateDir } from "@claw-apps/openclaw/gateway/local";
-import { resolveRuntimePath } from "@claw-apps/openclaw/runtime";
 import { createLocalChannelSettings } from "@claw-apps/openclaw/settings/channels/local";
 import { createLocalModelSettings } from "@claw-apps/openclaw/settings/models/local";
 import dockIcon from "@claw-apps/ui/icons/logo/logo-red.png?asset";
-import { registerDesktopIpc } from "./ipc";
-import { observeRenderer, safeErrorType } from "./diagnostics";
-import { registerDesktopLogs } from "./logs";
-import { registerDesktopShortcuts } from "./shortcuts";
-import { macInsetTitleBar } from "./window-chrome";
+import { desktopApp } from "../shared/app.ts";
+import { discoverWindowOpener } from "./discover-window.ts";
 
-app.setName("Claw Apps");
-const rendererUrl = process.env.ELECTRON_RENDERER_URL
-  ? new URL(process.env.ELECTRON_RENDERER_URL).href
-  : pathToFileURL(join(import.meta.dirname, "../renderer/index.html")).href;
-const userData = app.getPath("userData");
-const preload = join(import.meta.dirname, "../preload/preload.cjs");
-const runtime = {
-  root: resolveRuntimePath(app.isPackaged ? process.resourcesPath : undefined),
-  stateDir: localGatewayStateDir(),
-  required: app.isPackaged,
-  development: !app.isPackaged,
-  mainWorkspaceTemplates: join(import.meta.dirname, "agents", "main"),
-};
-const modelSettings = createLocalModelSettings(runtime);
-const channelSettings = createLocalChannelSettings(runtime);
-let window: BrowserWindow | undefined;
-let quitting = false;
+async function start() {
+  // 第一步，先设置应用名，让 Electron 使用对应的用户目录和单实例锁。
+  const { id, name } = desktopApp;
+  app.setName(name);
+  const userData = app.getPath("userData");
+  if (!app.requestSingleInstanceLock()) {
+    app.quit();
+    return;
+  }
 
-function createWindow(write: LogWriter) {
-  const next = new BrowserWindow({
-    title: "Claw Apps",
-    width: 1240,
-    height: 820,
-    minWidth: 740,
-    minHeight: 560,
-    // macOS 使用内嵌标题栏，将原生窗口按钮留在左上角。
-    ...(process.platform === "darwin" && macInsetTitleBar),
-    // 窗口加载前使用浅色主题的背景色。
-    backgroundColor: "#fcf7f5",
-    webPreferences: {
-      preload,
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-    },
-  });
-  window = next;
-  observeRenderer(next.webContents, "workspace", write);
-  next.on("closed", () => {
-    channelSettings.cancelSessions();
-    window = undefined;
-  });
-  next.webContents.on("will-navigate", (event) => event.preventDefault());
-  next.webContents.setWindowOpenHandler(({ url }) => {
-    const target = URL.parse(url);
-    if (target && ["https:", "http:"].includes(target.protocol)) {
-      void shell.openExternal(target.href).catch(() => {});
-    }
-    return { action: "deny" };
-  });
-  void next.loadURL(rendererUrl).catch(() => {
-    // 主框架加载失败由 did-fail-load 记录。
-  });
-}
-
-if (!app.requestSingleInstanceLock()) {
-  app.quit();
-} else {
-  // 第一步，获得单实例锁后初始化日志，桌面端和网关共用本次启动标识。
-  const startupId = randomUUID();
-  const logger = createDesktopLogger({ appId: "desktop", logsDir: join(runtime.stateDir, "logs") });
-  const write: LogWriter = (scope, level, event, fields) =>
-    logger.write(scope, level, event, { ...fields, startupId });
+  // 第二步，初始化当前应用的本机网关、诊断和设置服务。
+  const localGateway = DEFAULT_LOCAL_GATEWAY;
+  const { rendererUrl, preload } = resolveDesktopPaths(import.meta.dirname);
+  const runtime = createDesktopRuntime(import.meta.dirname, localGateway, id);
+  const { filePath, clear, write } = createDesktopDiagnostics(id, runtime.stateDir);
+  observeMainProcess(write);
   write("desktop", "info", "startup_started", {
     version: app.getVersion(),
     packaged: app.isPackaged,
-  });
-  // 监听主进程异常的同时保留 Node 原有的退出行为。
-  process.on("uncaughtExceptionMonitor", (error, origin) => {
-    write("desktop", "error", "main_process_error", { origin, errorType: safeErrorType(error?.name) });
-  });
-  app.on("child-process-gone", (_event, { type, reason, exitCode }) => {
-    if (reason !== "clean-exit") write("desktop", "error", "child_process_exited", { type, reason, exitCode });
   });
   const gateway = createDesktopGateway(
     "Claw Apps Desktop",
@@ -96,42 +47,93 @@ if (!app.requestSingleInstanceLock()) {
     runtime,
     (level, event, fields) => write("gateway", level, event, fields),
   );
+  const modelSettings = createLocalModelSettings(runtime);
+  const channelSettings = createLocalChannelSettings(runtime);
+  let mainWindow: BrowserWindow | undefined;
+  let startupCompleted = false;
+  let quitting = false;
+  let shutdownCompleted = false;
 
-  // 第二步，注册桥接后加载界面，退出前等待本机网关完成回收。
-  registerDesktopIpc({ rendererUrl, getWindow: () => window, gateway, modelSettings, channelSettings, write });
-  registerDesktopLogs({
+  function createWindow() {
+    const next = new BrowserWindow({
+      title: name,
+      width: 1240,
+      height: 820,
+      minWidth: 740,
+      minHeight: 560,
+      // 首次绘制前沿用当前应用浅色主题的背景色。
+      backgroundColor: "#fcf7f5",
+      ...(process.platform === "darwin" && macInsetTitleBar),
+      webPreferences: windowWebPreferences(preload),
+    });
+    mainWindow = next;
+    observeRenderer(next.webContents, "workspace", write);
+    configureWindowNavigation(next.webContents, {
+      openExternalLinks: true,
+      openLocalWindow: discoverWindowOpener(next, rendererUrl),
+    });
+    next.on("closed", () => {
+      channelSettings.cancelSessions();
+      mainWindow = undefined;
+    });
+    void next.loadURL(rendererUrl).catch(() => {
+      // 主框架加载失败由 did-fail-load 记录。
+    });
+  }
+
+  // 第三步，在加载界面前注册 IPC 和生命周期事件。
+  const getWindow = () => mainWindow;
+  registerDesktopIpc({
+    appId: id,
+    localGatewayPort: localGateway.port,
     rendererUrl,
-    getWindow: () => window,
-    preload,
-    filePath: logger.filePath,
-    clearLogs: logger.clear,
+    getWindow,
+    gateway,
+    modelSettings,
+    channelSettings,
     write,
   });
-  void app.whenReady().then(() => {
-    write("desktop", "info", "electron_ready");
-    // 安装版由应用包提供图标；开发和预览使用 Electron 时在启动后设置程序坞图标。
-    if (!app.isPackaged) app.dock?.setIcon(dockIcon);
-    registerDesktopShortcuts();
-    createWindow(write);
-  });
+  registerDesktopLogs({ rendererUrl, getWindow, preload, filePath, clearLogs: clear, write });
+
   app.on("second-instance", () => {
-    if (!window) return;
-    if (window.isMinimized()) window.restore();
-    window.focus();
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
   });
-  app.on("activate", () => { if (!window && app.isReady() && !quitting) createWindow(write); });
-  app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
+  app.on("activate", () => {
+    if (startupCompleted && !mainWindow && !quitting) createWindow();
+  });
+  app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") app.quit();
+  });
   app.on("before-quit", (event) => {
-    if (quitting) return;
+    if (shutdownCompleted) return;
     event.preventDefault();
+    // 网关回收期间也拦住重复退出，清理完成后再让 Electron 退出。
+    if (quitting) return;
     quitting = true;
     write("desktop", "info", "shutdown_started");
     channelSettings.cancelSessions();
-    void gateway.disconnect()
+    void gateway
+      .disconnect()
       .then(
         () => write("desktop", "info", "shutdown_completed"),
         () => write("desktop", "error", "shutdown_failed"),
       )
-      .finally(() => app.quit());
+      .finally(() => {
+        shutdownCompleted = true;
+        app.quit();
+      });
   });
+
+  // 第四步，Electron 就绪后完成当前应用的启动准备，再放行窗口创建。
+  await app.whenReady();
+  write("desktop", "info", "electron_ready");
+  if (!app.isPackaged) app.dock?.setIcon(dockIcon);
+  registerDesktopShortcuts();
+  if (quitting) return;
+  startupCompleted = true;
+  createWindow();
 }
+
+void start();

@@ -1,16 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { errorMessage, type Agent, type GatewayAdapter, type GatewayStatus } from "@claw-apps/openclaw/gateway";
+import { errorMessage, type Agent, type GatewayAdapter, type GatewayStatus, type LocalGatewayProfile } from "@claw-apps/openclaw/gateway";
 import type { ChannelSettingsAdapter } from "@claw-apps/openclaw/settings/channels";
 import type { ModelSettingsAdapter } from "@claw-apps/openclaw/settings/models";
 
 export interface AppOptions {
   id: string;
   name: string;
+  // 启动页与侧栏共用应用提供的品牌图标。
+  logo?: string;
   gateway: GatewayAdapter;
   getLocalGatewayToken?: () => Promise<string>;
   modelSettings?: ModelSettingsAdapter;
   channelSettings?: ChannelSettingsAdapter;
   supportsLocalGateway?: boolean;
+  localGateway?: LocalGatewayProfile;
   agentIds?: readonly string[];
 }
 

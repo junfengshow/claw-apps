@@ -71,6 +71,14 @@
 .sidebar__link[aria-current="page"] { background: var(--accent-panel); color: var(--accent-ink); }
 .sidebar__link.is-active .sidebar__label { font-weight: 620; }
 .sidebar__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-group + .recent-group { margin-top: 8px; }
+.recent-group__new { min-height: 34px; font-weight: 650; }
+.recent-group__plus { margin-inline-start: auto; color: var(--muted); }
+.recent-group__list { margin-inline-start: 14px; padding-inline-start: 5px; border-inline-start: 1px solid var(--line); }
+.recent-group__list .sidebar__empty { margin-top: 6px; }
+.recent-group__feedback { display: flex; align-items: center; justify-content: space-between; min-height: 34px; }
+.recent-group__feedback .sidebar__empty { margin-block: 0; }
+.recent-group__feedback .recent-group__retry { min-height: 28px; padding-inline: 8px; font-size: 12px; }
 .recent-session { display: flex; align-items: center; gap: 1px; }
 .recent-session .recent-link { flex: 1; }
 .recent-link { min-height: 34px; gap: 8px; font-size: 13px; }

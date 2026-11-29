@@ -3,20 +3,25 @@ import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { DEFAULT_LOCAL_GATEWAY } from "../connection.ts";
 import { readLocalFileIfPresent, writeLocalFileIfMissing } from "./files.ts";
 import defaults from "./defaults.json" with { type: "json" };
 
-// Desktop 和 Web 连接的本机网关从同一目录读取配置、工作区和会话。
-export function localGatewayStateDir() {
-  return join(homedir(), ".claw-apps");
+// 每个网关从所属应用的目录读取配置、工作区和会话。
+export function localGatewayStateDir(directoryName = DEFAULT_LOCAL_GATEWAY.directoryName) {
+  return join(homedir(), directoryName);
 }
 
-export async function ensureLocalGatewayConfig(stateDir = localGatewayStateDir()) {
+export async function ensureLocalGatewayConfig(
+  stateDir = localGatewayStateDir(),
+  port = DEFAULT_LOCAL_GATEWAY.port,
+) {
   const configPath = join(stateDir, "openclaw.json");
   if (existsSync(configPath)) return false;
 
-  // 第一步，从默认配置生成本机专用的令牌和工作区路径。
+  // 第一步，为当前应用设置端口、独立令牌和工作区路径。
   const config = structuredClone(defaults);
+  config.gateway.port = port;
   config.gateway.auth.token = randomBytes(32).toString("hex");
   config.agents.defaults.workspace = resolve(stateDir, config.agents.defaults.workspace);
 

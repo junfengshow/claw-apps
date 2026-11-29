@@ -1,0 +1,39 @@
+/* 汽车助手在共享主题上覆盖品牌色、暖色底板和边框。 */
+:root[data-app="desktop-car"] {
+  --surface: #fff8ef;
+  --sidebar: #f9ead9;
+  --panel: #fffdf8;
+  --ink: #2c2017;
+  --muted: #685647;
+  --line: #eddbc8;
+  --line-strong: #b59b84;
+  --soft: #fbefe1;
+  --hover: #f5e2cf;
+  --accent: #b7460b;
+  --accent-hover: #983609;
+  --accent-ink: #923707;
+  --accent-panel: #fce4cc;
+  --accent-line: #d68a55;
+  --on-accent: #ffffff;
+  --focus: #aa4a10;
+}
+
+/* 深色主题保留琥珀橘强调色，主要按钮改用深色文字以维持对比度。 */
+:root[data-app="desktop-car"][data-theme="dark"] {
+  --surface: #201810;
+  --sidebar: #2b2119;
+  --panel: #37291d;
+  --ink: #fff2e1;
+  --muted: #dbc4ad;
+  --line: #513f31;
+  --line-strong: #967c67;
+  --soft: #3d2d20;
+  --hover: #473525;
+  --accent: #ffab61;
+  --accent-hover: #ffc38d;
+  --accent-ink: #ffbc82;
+  --accent-panel: #4b301c;
+  --accent-line: #a7693d;
+  --on-accent: #2e1809;
+  --focus: #ffae69;
+}

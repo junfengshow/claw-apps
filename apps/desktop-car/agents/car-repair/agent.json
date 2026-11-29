@@ -1,0 +1,8 @@
+{
+  "name": "修车.养车",
+  "sharedSkills": ["car-series-report"],
+  "retiredFiles": {
+    "skills/car-series-report/scripts/generate_report.py": "skills/car-series-report/SKILL.md",
+    "skills/car-series-report/references/api_reference.md": "skills/car-series-report/SKILL.md"
+  }
+}

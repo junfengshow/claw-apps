@@ -12,21 +12,30 @@
   background: var(--panel);
   box-shadow: var(--shadow);
 }
-.composer:focus-within { border-color: var(--focus); }
-.composer textarea {
+.composer__editor {
   display: block;
+  position: relative;
   width: 100%;
+  height: calc(3em + 8px);
   min-height: 50px;
   max-height: 180px;
   padding: 4px 5px;
-  border: 0;
-  outline: 0;
-  resize: vertical;
+  resize: none;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
   background: transparent;
   font-size: 15px;
   line-height: 1.5;
 }
-.composer textarea::placeholder { color: var(--muted); }
+.composer__editor:focus { outline: none; }
+.composer__editor[data-empty="true"]::before {
+  position: absolute;
+  content: attr(data-placeholder);
+  color: var(--muted);
+  pointer-events: none;
+  user-select: none;
+}
 .composer__notice { margin: 5px; color: var(--danger); font-size: 12px; }
 .composer__goal {
   display: flex;

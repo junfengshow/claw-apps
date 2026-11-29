@@ -73,10 +73,12 @@ function AssistantContextSettings() {
 }
 
 export function AssistantSettings() {
-  const { status, channelSettings } = useApp();
+  const { status, channelSettings, localGateway } = useApp();
   const { channels, connected, loading, error, refresh } = useChannels();
   const manageUrl = status.phase === "connected" ? channelManagementUrl(status.url) : undefined;
-  const localTarget = status.phase !== "idle" && (status.mode === "local" || isDevelopmentGatewayUrl(status.url)) ? status.url : "";
+  const localTarget = status.phase !== "idle" &&
+    (status.mode === "local" || isDevelopmentGatewayUrl(status.url, localGateway?.port))
+    ? status.url : "";
   const [selection, setSelection] = useState<{ id: string; url: string }>();
   const [refreshPending, setRefreshPending] = useState(false);
   const selectedChannel = selection?.url === localTarget && channels.find(({ id }) => id === selection.id);

@@ -6,7 +6,7 @@ import {
   type GatewayStatus,
 } from "@claw-apps/openclaw/gateway";
 import { Button } from "@claw-apps/ui";
-import logo from "@claw-apps/ui/icons/logo/logo-red-152.png";
+import defaultLogo from "@claw-apps/ui/icons/logo/logo-red-152.png";
 import { useApp } from "../hooks/gateway";
 import { useTheme } from "../hooks/theme";
 import { GatewaySettings } from "../pages/settings/gateway";
@@ -17,9 +17,11 @@ type StartGateway = (signal: AbortSignal) => Promise<void> | void;
 export function GatewayStartup({
   children,
   startGateway,
+  loadingBackground,
 }: {
   children: ReactNode;
   startGateway?: StartGateway;
+  loadingBackground?: ReactNode;
 }) {
   const { gateway, status, agentRoster } = useApp();
   const [entered, setEntered] = useState(false);
@@ -122,6 +124,7 @@ export function GatewayStartup({
 
   return (
     <StartupPage
+      loadingBackground={loadingBackground}
       settings={showSettings || (!verifying && !startGateway && !startError)}
       connecting={!error && (attempting || status.phase === "connecting" || agentRoster.loading)}
       progress={
@@ -145,6 +148,7 @@ export function GatewayStartup({
 }
 
 function StartupPage({
+  loadingBackground,
   settings,
   connecting,
   progress,
@@ -154,6 +158,7 @@ function StartupPage({
   openSettings,
   closeSettings,
 }: {
+  loadingBackground?: ReactNode;
   settings: boolean;
   connecting: boolean;
   progress: string;
@@ -163,11 +168,13 @@ function StartupPage({
   openSettings: () => void;
   closeSettings?: () => void;
 }) {
-  const { name } = useApp();
+  const { name, logo = defaultLogo } = useApp();
   useTheme();
 
   return (
     <main className="gateway-startup" aria-label={name}>
+      {/* 只有启动中的工作台挂载应用背景，进入设置、报错或完成后释放媒体。 */}
+      {!settings && connecting && loadingBackground}
       {settings ? (
         <div className="gateway-startup__settings">
           <h1>连接网关</h1>

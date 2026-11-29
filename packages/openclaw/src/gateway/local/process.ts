@@ -4,8 +4,9 @@ import { createServer } from "node:net";
 import { join } from "node:path";
 import { resolveGatewayCommand, type BundledGatewayRuntime } from "../../runtime/command.ts";
 import { gatewayEnvironment } from "../../runtime/environment.ts";
+import { localGatewayUrl } from "../connection.ts";
 import { ensureLocalGatewayConfig, readLocalGatewayToken } from "./config.ts";
-import { ensureMainWorkspaceFiles } from "./workspace.ts";
+import { ensureWorkspaceFiles } from "./workspace.ts";
 
 const HOST = "127.0.0.1";
 
@@ -57,12 +58,12 @@ export async function startLocalGateway(
   runtime?: BundledGatewayRuntime,
   onProcessExit?: (exit: LocalGatewayExit) => void,
 ) {
-  // 第一步，确认回环端口可用，再初始化配置并读取两端共用的令牌。
+  // 第一步，确认回环端口可用，再初始化配置并读取当前目录的令牌。
   await checkPort(port);
   const command = await resolveGatewayCommand(runtime);
   let token: string;
   if (command.stateDir) {
-    await ensureLocalGatewayConfig(command.stateDir);
+    await ensureLocalGatewayConfig(command.stateDir, port);
     const configuredToken = await readLocalGatewayToken(command.stateDir);
     if (!configuredToken)
       throw new Error(
@@ -73,9 +74,9 @@ export async function startLocalGateway(
     token = randomBytes(32).toString("hex");
   }
 
-  // 第二步，准备 main 的工作区，让首轮对话读到当前模板。
-  const env = gatewayEnvironment(command, token);
-  if (command.stateDir) await ensureMainWorkspaceFiles(command, env, runtime);
+  // 第二步，注册当前应用的内置 Agent 并同步各自工作区，再启动网关。
+  const env = { ...gatewayEnvironment(command, token), OPENCLAW_GATEWAY_PORT: String(port) };
+  if (command.stateDir) await ensureWorkspaceFiles(command, env, runtime);
 
   // 第三步，启动独立的网关进程组，断开连接时可以连同它的子进程一起回收。
   const windows = process.platform === "win32";
@@ -159,7 +160,7 @@ export async function startLocalGateway(
   });
 
   return {
-    url: `ws://${HOST}:${port}`,
+    url: localGatewayUrl(port),
     token,
     pid: child.pid,
     // 就绪后的 stderr 可能包含会话信息，停止收集启动摘要。

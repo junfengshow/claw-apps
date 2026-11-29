@@ -1,10 +1,14 @@
 import { readDesktopLogs, type DesktopLogEntry } from "@claw-apps/desktop-logger/reader";
 import { isLogLevel, isLogScope, type LogWriter } from "@claw-apps/desktop-logger/contract";
 import { BrowserWindow, ipcMain } from "electron";
-import { DESKTOP_LOGS_HASH, DESKTOP_LOGS_IPC, type DesktopLogPage } from "../shared/desktop-logs";
-import { observeRenderer, safeErrorType } from "./diagnostics";
-import { checkDesktopSender } from "./ipc";
-import { macInsetTitleBar } from "./window-chrome";
+import { DESKTOP_LOGS_HASH, DESKTOP_LOGS_IPC, type DesktopLogPage } from "../contract.ts";
+import { observeRenderer, safeErrorType } from "./diagnostics.ts";
+import { checkDesktopSender } from "./ipc.ts";
+import {
+  configureWindowNavigation,
+  macInsetTitleBar,
+  windowWebPreferences,
+} from "./window-chrome.ts";
 
 const PAGE_SIZE = 50;
 
@@ -72,7 +76,7 @@ export function registerDesktopLogs({
       ...(process.platform === "darwin"
         ? macInsetTitleBar
         : { titleBarStyle: "hidden", titleBarOverlay: true }),
-      webPreferences: { preload, contextIsolation: true, nodeIntegration: false, sandbox: true },
+      webPreferences: windowWebPreferences(preload),
     });
     detailsWindow = next;
     observeRenderer(next.webContents, "logs", write);
@@ -80,8 +84,7 @@ export function registerDesktopLogs({
       detailsWindow = undefined;
       snapshot = undefined;
     });
-    next.webContents.on("will-navigate", (navigation) => navigation.preventDefault());
-    next.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    configureWindowNavigation(next.webContents);
 
     // 第二步，页面加载完成后显示窗口。失败时回收窗口，允许从设置页重试。
     try {

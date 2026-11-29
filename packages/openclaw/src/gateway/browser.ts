@@ -13,6 +13,7 @@ import { connectionError, isCronChange, MIN_GATEWAY_PROTOCOL, readChatEvent, rea
 import { readMcpConnectors } from "./connectors.ts";
 import {
   CONNECTOR_SCOPE,
+  GATEWAY_METHODS,
   OPERATOR_SCOPES,
   type GatewayAdapter,
   type GatewayNotice,
@@ -201,6 +202,8 @@ export function createBrowserGateway(appId: string, appName: string): GatewayAda
       next.start();
     },
     async request(method, input) {
+      // 与桌面网关使用同一组应用操作，Agent 名单仅供读取。
+      if (!GATEWAY_METHODS.includes(method)) throw new Error("不支持此网关操作。");
       if (!client?.connected || status.phase !== "connected") throw new Error("网关未连接。");
       return client.request(method, input);
     },

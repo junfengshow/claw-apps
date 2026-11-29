@@ -1,13 +1,20 @@
 import { Bot } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Navigate, useOutletContext, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useOutletContext, useSearchParams } from "react-router";
 import { appSessionPrefix, isAppSessionId, type Agent, type Session } from "@claw-apps/openclaw/gateway";
 import { AgentAvatar, EmptyState } from "@claw-apps/ui";
 import { ChatPanel } from "../components/chat-panel";
 import { useApp } from "../hooks/gateway";
 import type { WorkspaceState } from "../hooks/workspace";
 
-export const agentPath = (id: string) => `/agents/${encodeURIComponent(id)}`;
+export function agentPath(id: string, sessionId?: string) {
+  const path = `/agents/${encodeURIComponent(id)}`;
+  return sessionId ? `${path}?${new URLSearchParams({ session: sessionId })}` : path;
+}
+
+export function newTaskPath(agentId?: string) {
+  return agentId ? `/tasks/new?${new URLSearchParams({ agent: agentId })}` : "/tasks/new";
+}
 
 export function agentName(agent: Agent) {
   return agent.identity?.name || agent.name || agent.id;
@@ -63,6 +70,7 @@ export function sessionName(session: Session) {
 
 function AgentWorkspace({ agent, sessionList }: WorkspaceProps) {
   const { id, status } = useApp();
+  const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
   const [initialSessionId] = useState(() => crypto.randomUUID());
   const prefix = appSessionPrefix(id, agent.id);
@@ -102,7 +110,7 @@ function AgentWorkspace({ agent, sessionList }: WorkspaceProps) {
       <ChatPanel key={sessionKey} sessionKey={sessionKey} name={name} agentId={agent.id} refreshSessions={refresh}
         avatarUrl={agent.identity?.avatarUrl} emoji={agent.identity?.emoji}
         sessions={sessions.map((session) => ({ key: session.key, label: sessionName(session) }))}
-        onNewSession={() => setSearch({ session: crypto.randomUUID() })}
+        onNewSession={() => void navigate(newTaskPath(agent.id))}
         onSelectSession={(key) => setSearch({ session: key.slice(prefix.length) })} />
     </section>
   );

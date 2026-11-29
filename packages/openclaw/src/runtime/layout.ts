@@ -16,6 +16,10 @@ export function runtimeAgentsPath(runtimeDir: string) {
   return join(runtimeDir, "agents");
 }
 
+export function appAgentTemplatesPath(appDir: string) {
+  return join(appDir, "agents");
+}
+
 export function runtimePluginLinkPath(runtimeDir: string) {
   return join(runtimeDir, "plugins");
 }

@@ -3,8 +3,8 @@
 set -euo pipefail
 
 target="${1:-desktop}"
-if [[ $# -gt 1 || ( "$target" != desktop && "$target" != web ) ]]; then
-  printf '用法：%s [desktop|web]\n' "$0" >&2
+if [[ $# -gt 1 || ( "$target" != desktop && "$target" != desktop-car && "$target" != web ) ]]; then
+  printf '用法：%s [desktop|desktop-car|web]\n' "$0" >&2
   exit 2
 fi
 

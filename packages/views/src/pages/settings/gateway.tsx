@@ -2,7 +2,8 @@ import { ArrowRight, Cable, CircleAlert, Laptop, Plug, Server } from "lucide-rea
 import { useId, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import {
-  DEFAULT_GATEWAY_URL, errorMessage, gatewayPreferencesKey, isDevelopmentGatewayUrl, readGatewayPreferences,
+  DEFAULT_LOCAL_GATEWAY, errorMessage, isDevelopmentGatewayUrl, localGatewayUrl,
+  readGatewayPreferences, writeGatewayPreferences,
   type GatewayConnection,
 } from "@claw-apps/openclaw/gateway";
 import { Button, StatusBadge } from "@claw-apps/ui";
@@ -12,9 +13,11 @@ type Mode = GatewayConnection["mode"];
 type GatewayToken = { value: string; localOnly?: boolean };
 
 export function GatewaySettings({ onConnect }: { onConnect?: () => void } = {}) {
-  const { id, gateway, status, getLocalGatewayToken, supportsLocalGateway = false } = useApp();
+  const {
+    id, gateway, status, getLocalGatewayToken, supportsLocalGateway = false, localGateway = DEFAULT_LOCAL_GATEWAY,
+  } = useApp();
   const tokenInputId = useId();
-  const [form, setForm] = useState(() => readGatewayPreferences(id, supportsLocalGateway));
+  const [form, setForm] = useState(() => readGatewayPreferences(id, supportsLocalGateway, localGateway.port));
   const [token, setToken] = useState<GatewayToken>({ value: "" });
   const [pending, setPending] = useState(false);
   const [formError, setFormError] = useState("");
@@ -22,7 +25,7 @@ export function GatewaySettings({ onConnect }: { onConnect?: () => void } = {}) 
   const connecting = status.phase === "connecting";
   const active = status.phase === "connected";
   const local = form.mode === "local";
-  const canGetToken = getLocalGatewayToken && isDevelopmentGatewayUrl(form.url);
+  const canGetToken = getLocalGatewayToken && isDevelopmentGatewayUrl(form.url, localGateway.port);
   const waitingForApproval = status.phase === "error" && status.pairingRequired;
 
   function changeMode(mode: Mode) {
@@ -33,7 +36,7 @@ export function GatewaySettings({ onConnect }: { onConnect?: () => void } = {}) 
   function changeUrl(url: string) {
     setForm({ ...form, url });
     // 切换到其他网关时清除自动取得的令牌，避免将本机凭据发给其他地址。
-    if (token.localOnly && !isDevelopmentGatewayUrl(url)) setToken({ value: "" });
+    if (token.localOnly && !isDevelopmentGatewayUrl(url, localGateway.port)) setToken({ value: "" });
   }
 
   async function fillLocalGatewayToken() {
@@ -62,7 +65,7 @@ export function GatewaySettings({ onConnect }: { onConnect?: () => void } = {}) 
       onConnect?.();
       await gateway.connect(connection);
       try {
-        localStorage.setItem(gatewayPreferencesKey(id), JSON.stringify(form));
+        writeGatewayPreferences(id, form, localGateway.port);
       } catch {
         // 地址和端口仅用于下次回填，保存失败不影响当前连接。
       }
@@ -115,13 +118,13 @@ export function GatewaySettings({ onConnect }: { onConnect?: () => void } = {}) 
             <input type="number" min={1024} max={65535} step={1} required value={form.port || ""}
               disabled={pending || connecting}
               onChange={(event) => setForm({ ...form, port: Number(event.target.value) })} />
-            <small>本机网关将配置和会话保存在 ~/.claw-apps。</small>
+            <small>本机网关将配置和会话保存在 ~/{localGateway.directoryName}。</small>
           </label>
         ) : (
           <>
             <label className="field">
               <span>WebSocket 地址</span>
-              <input type="text" autoComplete="off" spellCheck={false} placeholder={DEFAULT_GATEWAY_URL}
+              <input type="text" autoComplete="off" spellCheck={false} placeholder={localGatewayUrl(localGateway.port)}
                 value={form.url} required disabled={pending || connecting}
                 onChange={(event) => changeUrl(event.target.value)} />
             </label>

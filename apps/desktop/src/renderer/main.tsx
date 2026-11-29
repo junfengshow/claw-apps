@@ -1,53 +1,41 @@
 import { createRoot } from "react-dom/client";
 import { HashRouter } from "react-router";
-import { readGatewayPreferences, type GatewayAdapter } from "@claw-apps/openclaw/gateway";
-import type { ChannelSettingsAdapter } from "@claw-apps/openclaw/settings/channels";
-import type { ModelSettingsAdapter } from "@claw-apps/openclaw/settings/models";
+import { readGatewayPreferences } from "@claw-apps/openclaw/gateway";
 import logo from "@claw-apps/ui/icons/logo/logo-red-52.png";
 import { AppProvider, GatewayStartup } from "@claw-apps/views";
+import { readDiscoverPreview } from "@claw-apps/views/discover-preview-route";
+import { ShowcaseTemplate } from "@claw-apps/views/discover-template";
 import "@claw-apps/ui/styles.css";
-import { DESKTOP_LOGS_HASH, type RendererLogEvent } from "../shared/desktop-logs";
-import { DesktopLogDetailsPage } from "./pages/log-details";
+import {
+  DESKTOP_LOGS_HASH,
+  DesktopLogDetailsPage,
+  registerRendererDiagnostics,
+} from "@claw-apps/desktop-electron/renderer";
+import { desktopApp } from "../shared/app.ts";
 import { DesktopRoutes } from "./routes";
-import "./window.css";
 
-declare global {
-  interface Window {
-    clawGateway: GatewayAdapter;
-    clawModelSettings: ModelSettingsAdapter;
-    clawChannelSettings: ChannelSettingsAdapter;
-    clawUsesInsetTitleBar: boolean;
-  }
-}
-
-// 只转发异常类别，错误原文和堆栈仍由当前页面处理。
-function reportRendererError(event: RendererLogEvent, error: unknown) {
-  const name = error instanceof Error ? error.name : undefined;
-  window.clawDesktopLogs?.rendererError(event, typeof name === "string" ? name : undefined);
-}
-window.addEventListener("error", (event) => reportRendererError("script_error", event.error));
-window.addEventListener("unhandledrejection", (event) =>
-  reportRendererError("unhandled_rejection", event.reason),
-);
-
+// 第一步，初始化页面诊断和根节点。
+registerRendererDiagnostics();
 const root = createRoot(document.getElementById("root")!);
 const insetTitleBar = window.clawUsesInsetTitleBar;
+const preview = readDiscoverPreview(window.location.hash);
 
-if (window.location.hash === DESKTOP_LOGS_HASH) {
-  // 日志窗口直接渲染详情页，跳过工作台的网关启动流程。
+// 第二步，模板和日志直接渲染。正常工作台才启动网关。
+if (preview) {
+  document.title = `${preview.name} · 发现模板`;
+  root.render(<ShowcaseTemplate theme={preview.id} />);
+} else if (window.location.hash === DESKTOP_LOGS_HASH) {
   document.documentElement.dataset.titleBar = insetTitleBar ? "inset" : "overlay";
   document.title = "日志详情";
   root.render(<DesktopLogDetailsPage />);
 } else {
-  const id = "desktop";
+  if (insetTitleBar) document.documentElement.dataset.titleBar = "inset";
+  const { id, displayName } = desktopApp;
   const { mode, port, manageConnectors } = readGatewayPreferences(id, true);
   const startGateway =
     mode === "local"
       ? () => window.clawGateway.connect({ mode: "local", port, manageConnectors })
       : undefined;
-
-  // 窗口布局在首次渲染前就留出原生按钮的位置。
-  if (insetTitleBar) document.documentElement.dataset.titleBar = "inset";
 
   root.render(
     <>
@@ -56,7 +44,7 @@ if (window.location.hash === DESKTOP_LOGS_HASH) {
         <link rel="icon" type="image/png" href={logo} />
         <AppProvider
           id={id}
-          name="清贫乐"
+          name={displayName}
           gateway={window.clawGateway}
           modelSettings={window.clawModelSettings}
           channelSettings={window.clawChannelSettings}

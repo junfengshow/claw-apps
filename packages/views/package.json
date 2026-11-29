@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./discover-template": "./src/pages/discover/showcase/index.tsx",
+    "./discover-preview-route": "./src/pages/discover/preview-route.ts"
   },
   "scripts": {
     "preinstall": "pnpm -C ../chat-composer install --frozen-lockfile && pnpm -C ../chat-output install --frozen-lockfile",
