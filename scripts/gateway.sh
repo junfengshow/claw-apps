@@ -23,7 +23,7 @@ openclaw_dir="$repo_dir/packages/openclaw"
 # 第一步，执行网关命令前按需准备依赖和桌面端使用的固定版本运行时。
 if [[ "$1" != init ]]; then
   if [[ ! -d "$openclaw_dir/node_modules/cross-spawn" ]]; then
-    pnpm -C "$repo_dir/packages" --filter @claw-apps/openclaw install --frozen-lockfile >&2
+    pnpm -C "$openclaw_dir" install --frozen-lockfile >&2
   fi
   if [[ "$1" == run || ! -f "$openclaw_dir/out/openclaw-runtime/runtime-manifest.json" ]]; then
     node "$openclaw_dir/scripts/prepare-runtime.mjs" >&2

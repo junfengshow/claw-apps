@@ -1,34 +1,19 @@
 import { spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { join } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
-import { desktopRuntimePath, resolveGatewayCommand } from "../src/desktop/runtime.ts";
-import { DEFAULT_GATEWAY_PORT, errorMessage } from "../src/index.ts";
-import { ensureLocalGatewayConfig, localGatewayStateDir } from "../src/local-gateway-config.ts";
+import { resolveRuntimePath, resolveGatewayCommand } from "../src/runtime/command.ts";
+import { waitForLocalGateway } from "../src/gateway/local/readiness.ts";
+import { DEFAULT_GATEWAY_PORT, errorMessage } from "../src/gateway/connection.ts";
+import { ensureLocalGatewayConfig, localGatewayStateDir } from "../src/gateway/local/config.ts";
 
 const stateDir = localGatewayStateDir();
-const runtime = { root: desktopRuntimePath(), stateDir, required: true };
+const runtime = { root: resolveRuntimePath(), stateDir, required: true, development: true };
 const configPath = join(stateDir, "openclaw.json");
 const workspace = join(stateDir, "workspace");
 
-async function waitUntilReady(url: string, signal: AbortSignal) {
-  const readyUrl = new URL("/readyz", url.replace("ws:", "http:"));
-  const deadline = Date.now() + 60_000;
-  while (Date.now() < deadline) {
-    signal.throwIfAborted();
-    const response = await fetch(readyUrl, {
-      signal: AbortSignal.any([signal, AbortSignal.timeout(1_000)]),
-    }).catch(() => undefined);
-    await response?.body?.cancel();
-    if (response?.ok) return;
-    await delay(250, undefined, { signal });
-  }
-  throw new Error("等待本机网关启动超时，请检查 OpenClaw 配置。");
-}
-
 async function runGateway() {
-  // 第一步，复用桌面端的进程启动逻辑，从共享目录读取网关令牌。
-  const { startLocalGateway } = await import("../src/desktop/local-process.ts");
+  // 第一步，复用本机网关的进程启动逻辑，从共享目录读取网关令牌。
+  const { startLocalGateway } = await import("../src/gateway/local/process.ts");
 
   const shutdown = new AbortController();
   const stop = () => shutdown.abort();
@@ -45,7 +30,7 @@ async function runGateway() {
 
     // 第二步，等网关实际就绪后再报告状态。终端退出时回收网关进程。
     console.log("正在等待本机 Gateway 就绪…");
-    await waitUntilReady(gateway.url, shutdown.signal);
+    await waitForLocalGateway(DEFAULT_GATEWAY_PORT, shutdown.signal);
     if (!shutdown.signal.aborted) {
       console.log(`本机 Gateway 已就绪：${gateway.url}。`);
       await once(shutdown.signal, "abort");
@@ -60,7 +45,7 @@ async function runGateway() {
 }
 
 async function runCli(action: string, args: string[]) {
-  const { gatewayEnvironment } = await import("../src/desktop/local-process.ts");
+  const { gatewayEnvironment } = await import("../src/runtime/environment.ts");
   const command = await resolveGatewayCommand(runtime);
   const env = {
     ...gatewayEnvironment(command),

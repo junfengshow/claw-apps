@@ -1,25 +1,53 @@
 import { createRoot } from "react-dom/client";
 import { HashRouter } from "react-router";
-import { createBrowserGateway } from "@claw-apps/openclaw/browser";
-import { AppProvider } from "@claw-apps/views";
+import {
+  DEFAULT_GATEWAY_URL,
+  isDevelopmentGatewayUrl,
+  readGatewayPreferences,
+} from "@claw-apps/openclaw/gateway";
+import { createBrowserGateway } from "@claw-apps/openclaw/gateway/browser";
+import logo from "@claw-apps/ui/icons/logo/logo-red-52.png";
+import { AppProvider, GatewayStartup } from "@claw-apps/views";
 import "@claw-apps/ui/styles.css";
 import { WebRoutes } from "./routes";
-import { connectDevelopmentGateway, requestLocalGatewayToken } from "./services/gateway-token";
+import { webChannelSettings } from "./services/channel-settings";
+import { requestLocalGatewayToken } from "./services/gateway-token";
 import { webModelSettings } from "./services/model-settings";
 
 const id = "web";
-const name = "Claw Apps";
+const name = "清贫乐";
 const gateway = createBrowserGateway(id, name);
-const localDevelopment = import.meta.env.DEV && ["127.0.0.1", "localhost"].includes(window.location.hostname);
+const localDevelopment =
+  import.meta.env.DEV && ["127.0.0.1", "localhost"].includes(window.location.hostname);
+const gatewayPreferences = readGatewayPreferences(id);
+const startGateway =
+  localDevelopment && isDevelopmentGatewayUrl(gatewayPreferences.url)
+    ? async (signal: AbortSignal) => {
+        const token = await requestLocalGatewayToken(signal);
+        signal.throwIfAborted();
+        await gateway.connect({
+          mode: "remote",
+          url: DEFAULT_GATEWAY_URL,
+          token,
+          manageConnectors: gatewayPreferences.manageConnectors,
+        });
+      }
+    : undefined;
 
 createRoot(document.getElementById("root")!).render(
   <HashRouter>
-    <AppProvider id={id} name={name} gateway={gateway}
+    <link rel="icon" type="image/png" href={logo} />
+    <AppProvider
+      id={id}
+      name={name}
+      gateway={gateway}
       getLocalGatewayToken={localDevelopment ? requestLocalGatewayToken : undefined}
-      modelSettings={localDevelopment ? webModelSettings : undefined}>
-      <WebRoutes />
+      channelSettings={localDevelopment ? webChannelSettings : undefined}
+      modelSettings={localDevelopment ? webModelSettings : undefined}
+    >
+      <GatewayStartup startGateway={startGateway}>
+        <WebRoutes />
+      </GatewayStartup>
     </AppProvider>
   </HashRouter>,
 );
-
-if (localDevelopment) void connectDevelopmentGateway(id, gateway);

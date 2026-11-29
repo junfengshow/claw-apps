@@ -28,13 +28,8 @@
 .brand strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .brand__icon {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
+  display: block;
   border-radius: var(--radius-control);
-  background: var(--accent);
-  color: var(--on-accent);
   flex-shrink: 0;
 }
 
@@ -76,10 +71,14 @@
 .sidebar__link[aria-current="page"] { background: var(--accent-panel); color: var(--accent-ink); }
 .sidebar__link.is-active .sidebar__label { font-weight: 620; }
 .sidebar__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-session { display: flex; align-items: center; gap: 1px; }
+.recent-session .recent-link { flex: 1; }
 .recent-link { min-height: 34px; gap: 8px; font-size: 13px; }
 .recent-link > svg { color: var(--muted); }
 .recent-link time { margin-left: auto; white-space: nowrap; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-
+.recent-session__delete { flex: 0 0 30px; width: 30px; height: 32px; color: var(--muted); }
+.recent-session__delete:hover:not(:disabled) { color: var(--danger); }
+.recent-session__delete:disabled { opacity: .45; }
 .sidebar__footer { flex-shrink: 0; margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--line); }
 
 .app-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }

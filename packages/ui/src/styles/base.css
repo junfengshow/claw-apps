@@ -10,7 +10,7 @@ svg { flex-shrink: 0; }
 
 /* 只过渡控件颜色，输入和页面切换保持即时。 */
 @media (prefers-reduced-motion: no-preference) {
-  .button, .icon-button, .sidebar__link, .settings__tab {
+  .icon-button, .sidebar__link, .settings__tab {
     transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
   }
 }

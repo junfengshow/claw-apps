@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { errorMessage, type Agent, type GatewayAdapter, type GatewayStatus } from "@claw-apps/openclaw";
-import type { ModelSettingsAdapter } from "@claw-apps/openclaw/model-settings";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { errorMessage, type Agent, type GatewayAdapter, type GatewayStatus } from "@claw-apps/openclaw/gateway";
+import type { ChannelSettingsAdapter } from "@claw-apps/openclaw/settings/channels";
+import type { ModelSettingsAdapter } from "@claw-apps/openclaw/settings/models";
 
 export interface AppOptions {
   id: string;
@@ -8,16 +9,21 @@ export interface AppOptions {
   gateway: GatewayAdapter;
   getLocalGatewayToken?: () => Promise<string>;
   modelSettings?: ModelSettingsAdapter;
+  channelSettings?: ChannelSettingsAdapter;
   supportsLocalGateway?: boolean;
   agentIds?: readonly string[];
 }
 
-const AppContext = createContext<(AppOptions & { status: GatewayStatus }) | null>(null);
+const AppContext = createContext<(AppOptions & {
+  status: GatewayStatus;
+  agentRoster: ReturnType<typeof useAgents>;
+}) | null>(null);
 
 // 只提供网关状态与平台能力，路由和布局由调用方组合。
 export function AppProvider({ children, ...options }: AppOptions & { children: ReactNode }) {
   const status = useGatewayStatus(options.gateway);
-  return <AppContext.Provider value={{ ...options, status }}>{children}</AppContext.Provider>;
+  const agentRoster = useAgents(options, status);
+  return <AppContext.Provider value={{ ...options, status, agentRoster }}>{children}</AppContext.Provider>;
 }
 
 export function useApp() {
@@ -52,27 +58,44 @@ export function useGatewayStatus(gateway: GatewayAdapter) {
 
 type Roster = { agents: Agent[]; defaultId?: string; error?: string };
 
-export function useAgents(options: AppOptions, status: GatewayStatus) {
-  const [roster, setRoster] = useState<Roster & { url: string }>({ url: "", agents: [] });
-  const url = status.phase === "idle" ? "" : status.url;
-  const connected = status.phase === "connected";
+function useAgents(options: AppOptions, status: GatewayStatus) {
+  const [result, setResult] = useState<{
+    connection: Exclude<GatewayStatus, { phase: "idle" }>;
+    attempt: number;
+    roster: Roster;
+  }>();
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((previous) => previous + 1), []);
   const { gateway, agentIds } = options;
 
   useEffect(() => {
-    if (!connected) return;
+    if (status.phase !== "connected") return;
     let current = true;
     void gateway.request("agents.list", {}).then(({ agents, defaultId }) => {
       if (!current) return;
+      if (!Array.isArray(agents)) throw new Error("网关返回的助理列表无效。");
       const visible = agentIds ? agents.filter(({ id }) => agentIds.includes(id)) : agents;
-      setRoster({ url, agents: visible, defaultId });
+      setResult({ connection: status, attempt, roster: { agents: visible, defaultId } });
     }).catch((error) => {
-      if (current) setRoster({ url, agents: [], error: errorMessage(error) });
+      if (current) setResult({
+        connection: status,
+        attempt,
+        roster: { agents: [], error: errorMessage(error) || "无法读取助理列表。" },
+      });
     });
     return () => { current = false; };
-  }, [agentIds, connected, gateway, url]);
+  }, [agentIds, attempt, gateway, status]);
 
+  // 即使重连的是同一地址，也只用本次连接的业务响应确认启动成功。
+  const completed = result?.connection === status && result.attempt === attempt ? result.roster : undefined;
+  const roster: Roster = status.phase !== "idle" && result?.connection.url === status.url
+    ? result.roster
+    : { agents: [] };
   return {
-    roster: roster.url === url && url ? roster : { agents: [] } as Roster,
-    loading: connected && roster.url !== url,
+    roster,
+    loading: status.phase === "connected" && !completed,
+    ready: status.phase === "connected" && Boolean(completed && !completed.error),
+    error: completed?.error,
+    retry,
   };
 }

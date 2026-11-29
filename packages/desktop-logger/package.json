@@ -1,0 +1,27 @@
+{
+  "name": "@claw-apps/desktop-logger",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./contract": "./src/contract.ts",
+    "./reader": "./src/reader.ts"
+  },
+  "scripts": {
+    "format": "prettier --write . --ignore-path ../../.gitignore --ignore-path ../../.prettierignore",
+    "format:check": "prettier --check . --ignore-path ../../.gitignore --ignore-path ../../.prettierignore",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "electron-log": "5.4.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "prettier": "3.10.1",
+    "typescript": "~5.9.3"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}

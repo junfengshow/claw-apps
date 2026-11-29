@@ -1,0 +1,31 @@
+.agent-avatar {
+  display: grid;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--accent-panel);
+  color: var(--accent-ink);
+  line-height: 1;
+}
+.agent-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 740px) {
+  .agent-avatar {
+    inline-size: 32px;
+    block-size: 32px;
+  }
+}
+
+.agent-avatar--small {
+  inline-size: 28px;
+  block-size: 28px;
+  font-size: 15px;
+}

@@ -1,8 +1,9 @@
 import { Navigate, Route, Routes } from "react-router";
 import {
-  AgentPage, AssistantsPage, FeaturePage, HomePage, NewTaskPage, SettingsPage, WorkspaceLayout,
+  AgentPage, AssistantsPage, FeaturePage, HomePage, NewTaskPage, ScheduledTasksPage, SettingsPage, WorkspaceLayout,
   type WorkspaceFeature,
 } from "@claw-apps/views";
+import { DesktopLogSettings } from "./pages/log-settings";
 
 const features: readonly WorkspaceFeature[] = ["extensions", "scheduled-tasks", "library", "discover"];
 
@@ -14,10 +15,11 @@ export function DesktopRoutes() {
         <Route path="tasks/new" element={<NewTaskPage />} />
         <Route path="agents/:agentId" element={<AgentPage />} />
         <Route path="assistants" element={<AssistantsPage />} />
-        {features.map((feature) => (
+        <Route path="scheduled-tasks/:jobId?" element={<ScheduledTasksPage />} />
+        {features.filter((feature) => feature !== "scheduled-tasks").map((feature) => (
           <Route key={feature} path={feature} element={<FeaturePage feature={feature} />} />
         ))}
-        <Route path="settings" element={<SettingsPage />} />
+        <Route path="settings" element={<SettingsPage logs={<DesktopLogSettings />} />} />
         <Route path="gateway" element={<Navigate to="/settings?tab=gateway" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

@@ -1,0 +1,32 @@
+{
+  "name": "@claw-apps/chat-composer",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "preinstall": "pnpm -C ../openclaw install --frozen-lockfile && pnpm -C ../ui install --frozen-lockfile",
+    "format": "prettier --write . --ignore-path ../../.gitignore --ignore-path ../../.prettierignore",
+    "format:check": "prettier --check . --ignore-path ../../.gitignore --ignore-path ../../.prettierignore",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@claw-apps/openclaw": "link:../openclaw",
+    "@claw-apps/ui": "link:../ui",
+    "lucide-react": "^0.577.0"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "prettier": "3.10.1",
+    "typescript": "~5.9.3"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}

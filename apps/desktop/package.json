@@ -6,15 +6,18 @@
   "type": "module",
   "main": "./out/main/main.js",
   "scripts": {
-    "preinstall": "pnpm -C ../../packages install --frozen-lockfile",
+    "preinstall": "pnpm -C ../../packages/views install --frozen-lockfile && pnpm -C ../../packages/desktop-logger install --frozen-lockfile",
     "dev": "node scripts/prepare-electron.mjs && electron-vite dev",
     "build": "electron-vite build",
     "runtime:prepare": "pnpm -C ../../packages/openclaw runtime:prepare",
     "package": "pnpm run build && pnpm run runtime:prepare && node scripts/package.mjs",
     "start": "node scripts/prepare-electron.mjs && electron-vite preview",
+    "format": "prettier --write . --ignore-path ../../.gitignore --ignore-path ../../.prettierignore",
+    "format:check": "prettier --check . --ignore-path ../../.gitignore --ignore-path ../../.prettierignore",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@claw-apps/desktop-logger": "link:../../packages/desktop-logger",
     "@claw-apps/openclaw": "link:../../packages/openclaw",
     "@claw-apps/ui": "link:../../packages/ui",
     "@claw-apps/views": "link:../../packages/views",
@@ -30,6 +33,7 @@
     "electron": "45.5.0",
     "electron-builder": "26.18.0",
     "electron-vite": "^6.0.0",
+    "prettier": "3.10.1",
     "vite": "^8.4.0",
     "typescript": "~5.9.3"
   },

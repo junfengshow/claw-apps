@@ -1,7 +1,7 @@
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import { bundleOpenClawRuntime } from "@claw-apps/openclaw/bundle-runtime";
+import { bundleOpenClawRuntime } from "@claw-apps/openclaw/build/bundle-runtime";
 import { Arch, Platform, build } from "electron-builder";
 
 const desktopDir = join(import.meta.dirname, "..");
@@ -40,7 +40,11 @@ await build({
     async afterPack({ appOutDir, packager }) {
       await bundleOpenClawRuntime(packager.getResourcesDir(appOutDir));
     },
-    mac: { target: "dmg", category: "public.app-category.productivity" },
+    mac: {
+      target: "dmg",
+      category: "public.app-category.productivity",
+      icon: require.resolve("@claw-apps/ui/icons/logo/logo-red.png"),
+    },
     win: { target: "nsis" },
     linux: { target: "AppImage", category: "Utility" },
   },

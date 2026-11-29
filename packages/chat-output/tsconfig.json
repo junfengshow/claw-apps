@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
+    // 共享源码和应用使用当前项目安装的同一份 React 声明，避免 JSX 类型重复。
+    "paths": {
+      "react": ["${configDir}/node_modules/@types/react/index.d.ts"],
+      "react/*": ["${configDir}/node_modules/@types/react/*"]
+    },
+    "types": [],
+    "strict": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src"]
+}

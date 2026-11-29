@@ -1,0 +1,12 @@
+{
+  "name": "claw-apps-openclaw-runtime",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@openclaw/feishu": "2026.11.10",
+    "@tencent-connect/openclaw-qqbot": "2.0.3",
+    "@tencent-weixin/openclaw-weixin": "2.4.10",
+    "@wecom/wecom-openclaw-plugin": "2026.7.2",
+    "openclaw": "2026.11.10"
+  }
+}

@@ -1,6 +1,7 @@
-import { Orbit, PanelLeft, X } from "lucide-react";
+import { PanelLeft, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, Outlet, useMatch, useSearchParams } from "react-router";
+import logo from "@claw-apps/ui/icons/logo/logo-red-52.png";
 import { WorkspaceSidebar } from "../components/workspace-sidebar";
 import { useApp } from "../hooks/gateway";
 import { useWorkspace } from "../hooks/workspace";
@@ -35,7 +36,7 @@ export function WorkspaceLayout({ features }: { features: readonly WorkspaceFeat
         onKeyDown={(event) => { if (event.key === "Escape") closeMenu(); }}>
         <div className="sidebar__head">
           <Link className="brand" to="/" onClick={closeMenu}>
-            <span className="brand__icon"><Orbit size={22} strokeWidth={1.7} /></span>
+            <img className="brand__icon" src={logo} alt="" width={34} height={34} />
             <strong>{name}</strong>
           </Link>
           <button ref={closeButton} type="button" className="icon-button sidebar__close" aria-label="关闭导航" onClick={closeMenu}>

@@ -1,0 +1,5 @@
+# 构建产物和包管理器生成的锁文件。
+dist/
+out/
+package-lock.json
+pnpm-lock.yaml

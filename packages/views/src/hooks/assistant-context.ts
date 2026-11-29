@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { isAppSessionId } from "@claw-apps/openclaw";
+import { isAppSessionId } from "@claw-apps/openclaw/gateway";
 import { useApp } from "./gateway";
 
 const HOUR_MS = 3_600_000;
@@ -47,7 +47,7 @@ function newContext(): AssistantContext {
   return { sessionId: crypto.randomUUID(), lastUsedAt: 0 };
 }
 
-function readContext(key: string): AssistantContext {
+function readSavedContext(key: string): AssistantContext | undefined {
   const stored = readStorage(key);
   if (stored) {
     try {
@@ -56,15 +56,24 @@ function readContext(key: string): AssistantContext {
         && Number.isFinite(context.lastUsedAt) && context.lastUsedAt >= 0) return context;
     } catch { /* 已失效的记录使用新会话。 */ }
   }
-  return newContext();
+}
+
+function assistantContextKey(id: string, url: string, agentId: string) {
+  return `claw-apps:${id}:assistant:${encodeURIComponent(url)}:${encodeURIComponent(agentId)}`;
+}
+
+export function forgetAssistantSession(id: string, url: string, agentId: string, sessionId: string) {
+  const key = assistantContextKey(id, url, agentId);
+  if (readSavedContext(key)?.sessionId !== sessionId) return;
+  try { localStorage.removeItem(key); } catch { /* 存储不可用时仍可切换当前页面的会话。 */ }
 }
 
 export function useAssistantContext(agentId: string) {
   const { id, status } = useApp();
   const url = status.phase === "idle" ? "" : status.url;
-  const key = `claw-apps:${id}:assistant:${encodeURIComponent(url)}:${encodeURIComponent(agentId)}`;
+  const key = assistantContextKey(id, url, agentId);
   const { settings: { enabled, hours } } = useAssistantIdleSettings();
-  const [context, setContext] = useState(() => readContext(key));
+  const [context, setContext] = useState(() => readSavedContext(key) ?? newContext());
   const [busy, setBusy] = useState(true);
   const { sessionId, lastUsedAt } = context;
 

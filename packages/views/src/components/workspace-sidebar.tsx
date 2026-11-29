@@ -1,10 +1,12 @@
-import { Bot, MessageSquare, Plus, Settings } from "lucide-react";
+import { Bot, MessageSquare, Plus, Settings, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { Link, NavLink, useSearchParams } from "react-router";
-import { appSessionPrefix } from "@claw-apps/openclaw";
+import { appSessionPrefix, type Session } from "@claw-apps/openclaw/gateway";
 import { useApp } from "../hooks/gateway";
 import type { WorkspaceState } from "../hooks/workspace";
 import { agentPath, sessionName } from "../pages/agents";
 import { workspaceFeatures, type WorkspaceFeature } from "../pages/features";
+import { SessionDeleteDialog } from "./session-delete-dialog";
 
 const sessionDate = new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric" });
 
@@ -13,11 +15,14 @@ export function WorkspaceSidebar({ workspace, features, onNavigate }: {
   features: readonly WorkspaceFeature[];
   onNavigate: () => void;
 }) {
-  const { id } = useApp();
+  const { id, status } = useApp();
   const { currentAgent, selectedAgent, sessionList } = workspace;
   const [search] = useSearchParams();
   const currentSessionId = search.get("session");
   const sessionPrefix = selectedAgent ? appSessionPrefix(id, selectedAgent.id) : "";
+  const [deleting, setDeleting] = useState<Session>();
+  const deletionTarget = deleting
+    && (sessionList.sessions.find(({ key, sessionId }) => key === deleting.key && sessionId === deleting.sessionId) ?? deleting);
 
   return (
     <>
@@ -45,15 +50,24 @@ export function WorkspaceSidebar({ workspace, features, onNavigate }: {
           const title = sessionName(session);
           const updatedAt = new Date(session.updatedAt ?? NaN);
           return (
-            <Link key={session.key} className={`sidebar__link recent-link${active ? " is-active" : ""}`}
-              to={`${agentPath(selectedAgent.id)}?session=${sessionId}`} onClick={onNavigate}
-              aria-current={active ? "page" : undefined} title={title}>
-              <MessageSquare size={15} />
-              <span className="sidebar__label">{title}</span>
-              {Number.isFinite(updatedAt.getTime()) && (
-                <time dateTime={updatedAt.toISOString()}>{sessionDate.format(updatedAt)}</time>
+            <div key={session.key} className="recent-session">
+              <Link className={`sidebar__link recent-link${active ? " is-active" : ""}`}
+                to={`${agentPath(selectedAgent.id)}?session=${sessionId}`} onClick={onNavigate}
+                aria-current={active ? "page" : undefined} title={title}>
+                <MessageSquare size={15} />
+                <span className="sidebar__label">{title}</span>
+                {Number.isFinite(updatedAt.getTime()) && (
+                  <time dateTime={updatedAt.toISOString()}>{sessionDate.format(updatedAt)}</time>
+                )}
+              </Link>
+              {sessionList.canDelete && session.sessionId && (
+                <button type="button" className="icon-button recent-session__delete"
+                  aria-label={`删除会话「${title}」`} title="删除会话"
+                  disabled={status.phase !== "connected"} onClick={() => setDeleting(session)}>
+                  <Trash2 size={15} aria-hidden="true" />
+                </button>
               )}
-            </Link>
+            </div>
           );
         })}
         {!sessionList.sessions.length && <p className="sidebar__empty">暂无会话</p>}
@@ -63,6 +77,8 @@ export function WorkspaceSidebar({ workspace, features, onNavigate }: {
           <Settings size={17} /> 设置
         </NavLink>
       </div>
+      {deletionTarget && <SessionDeleteDialog session={deletionTarget}
+        remove={sessionList.remove} onClose={() => setDeleting(undefined)} />}
     </>
   );
 }

@@ -1,11 +1,32 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
-import { access, copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { delimiter, dirname, join } from "node:path";
+import {
+  access,
+  copyFile,
+  cp,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
+import { delimiter, dirname, join, relative } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { preparedRuntimePath, RUNTIME_MANIFEST } from "../src/desktop/runtime-layout.ts";
+import {
+  bundledPluginPath,
+  bundledPluginsPath,
+  preparedRuntimePath,
+  runtimePluginLinkPath,
+  RUNTIME_MANIFEST,
+} from "../src/runtime/layout.ts";
+import { channelPlugins } from "../src/settings/channels/plugins.ts";
+import { prepareLocalAssets } from "./prepare-local-assets.mjs";
 
 const nodeVersion = "24.22.3";
 const nodeChecksums = {
@@ -20,22 +41,49 @@ const nodeChecksums = {
 const packageDir = join(import.meta.dirname, "..");
 const runtimeDir = preparedRuntimePath(packageDir);
 const outDir = dirname(runtimeDir);
-const inputs = join(packageDir, "runtime");
+// 这些清单用于在产物目录中单独安装 OpenClaw 和通道插件。
+const dependenciesDir = join(packageDir, "src", "runtime", "npm");
 const { platform, arch } = process;
 const windows = platform === "win32";
 const target = `${windows ? "win" : platform}-${arch}`;
 const archiveRoot = `node-v${nodeVersion}-${target}`;
 const archiveName = `${archiveRoot}.${windows ? "zip" : "tar.xz"}`;
 const nodeExecutable = windows ? "node/node.exe" : "node/bin/node";
-const npmCli = windows ? "node/node_modules/npm/bin/npm-cli.js" : "node/lib/node_modules/npm/bin/npm-cli.js";
+const npmCli = windows
+  ? "node/node_modules/npm/bin/npm-cli.js"
+  : "node/lib/node_modules/npm/bin/npm-cli.js";
 const openclawEntry = "node_modules/openclaw/openclaw.mjs";
 const archiveChecksum = nodeChecksums[`${platform}-${arch}`];
+const bundledPlugins = Object.values(channelPlugins);
+
+function runtimeCommands(root) {
+  const node = join(root, nodeExecutable);
+  const env = { ...process.env };
+  // npm 和插件构建脚本都优先使用这份运行时的 Node.js，避免调用宿主版本。
+  const pathKey = Object.keys(env).find((key) => key.toUpperCase() === "PATH") ?? "PATH";
+  env[pathKey] = [dirname(node), env[pathKey]].filter(Boolean).join(delimiter);
+  delete env.ELECTRON_RUN_AS_NODE;
+  return {
+    node,
+    env,
+    npm(args, cwd) {
+      execFileSync(node, [join(root, npmCli), ...args], { cwd, env, stdio: "inherit" });
+    },
+  };
+}
 
 async function hasRuntime(expected) {
   try {
     const actual = JSON.parse(await readFile(join(runtimeDir, RUNTIME_MANIFEST), "utf8"));
+    // 条件 1，平台、架构、Node.js 和锁文件等清单项必须一致。
     if (!Object.entries(expected).every(([key, value]) => actual[key] === value)) return false;
-    await Promise.all([nodeExecutable, npmCli, openclawEntry].map((file) => access(join(runtimeDir, file))));
+    // 条件 2，启动入口和四个随包通道的清单都必须存在，才能复用产物。
+    await Promise.all([
+      ...[nodeExecutable, npmCli, openclawEntry].map((file) => access(join(runtimeDir, file))),
+      ...bundledPlugins.map(({ id }) =>
+        access(join(bundledPluginPath(runtimeDir, openclawEntry, id), "openclaw.plugin.json")),
+      ),
+    ]);
     return true;
   } catch {
     return false;
@@ -46,58 +94,57 @@ async function downloadNode(directory) {
   const archive = join(directory, archiveName);
   const url = `https://nodejs.org/dist/v${nodeVersion}/${archiveName}`;
   const response = await fetch(url, { signal: AbortSignal.timeout(300_000) });
-  if (!response.ok || !response.body) throw new Error(`下载 Node.js 失败（HTTP ${response.status}）。`);
+  if (!response.ok || !response.body)
+    throw new Error(`下载 Node.js 失败（HTTP ${response.status}）。`);
+  // 下载完成并验证目标平台的哈希后，再解包其中的可执行文件。
   await pipeline(Readable.fromWeb(response.body), createWriteStream(archive));
   const hash = createHash("sha256");
   for await (const chunk of createReadStream(archive)) hash.update(chunk);
-  if (hash.digest("hex") !== archiveChecksum) throw new Error("Node.js 压缩包的 SHA-256 校验失败。");
+  if (hash.digest("hex") !== archiveChecksum)
+    throw new Error("Node.js 压缩包的 SHA-256 校验失败。");
 
-  execFileSync(windows ? "tar.exe" : "tar", ["-xf", archive, "-C", directory], { stdio: "inherit" });
+  execFileSync(windows ? "tar.exe" : "tar", ["-xf", archive, "-C", directory], {
+    stdio: "inherit",
+  });
 }
 
-async function prepareRuntime() {
-  if (!archiveChecksum) throw new Error(`没有适用于 ${platform}-${arch} 的内置 Node.js。`);
-  const descriptor = JSON.parse(await readFile(join(inputs, "package.json"), "utf8"));
-  const lock = await readFile(join(inputs, "package-lock.json"));
-  const manifest = {
-    format: 1,
-    platform,
-    arch,
-    nodeVersion,
-    openclawVersion: descriptor.dependencies.openclaw,
-    lockSha256: createHash("sha256").update(lock).digest("hex"),
-    nodeExecutable,
-    openclawEntry,
-  };
-  if (await hasRuntime(manifest)) {
-    console.log(`复用已准备的 OpenClaw 运行时（${manifest.openclawVersion}）。${runtimeDir}`);
-    return;
-  }
-
-  // 第一步，使用目标平台的固定 Node.js 二进制和 npm 锁文件准备完整运行时。
+async function installRuntime(manifest, lock) {
+  // 第一步，在临时目录安装目标平台的固定 Node.js 和锁定的 npm 依赖。
   await mkdir(outDir, { recursive: true });
   const temporary = await mkdtemp(join(outDir, ".runtime-"));
   const stage = join(temporary, "runtime");
   try {
     await mkdir(stage);
-    console.log(`准备 ${target} 的 Node.js ${nodeVersion} 和 OpenClaw ${manifest.openclawVersion}。`);
+    console.log(
+      `准备 ${target} 的 Node.js ${nodeVersion} 和 OpenClaw ${manifest.openclawVersion}。`,
+    );
     await downloadNode(temporary);
     await rename(join(temporary, archiveRoot), join(stage, "node"));
-    await copyFile(join(inputs, "package.json"), join(stage, "package.json"));
+    await copyFile(join(dependenciesDir, "package.json"), join(stage, "package.json"));
     await writeFile(join(stage, "package-lock.json"), lock);
 
-    const node = join(stage, nodeExecutable);
-    const env = { ...process.env };
-    const pathKey = Object.keys(env).find((key) => key.toUpperCase() === "PATH") ?? "PATH";
-    env[pathKey] = [dirname(node), env[pathKey]].filter(Boolean).join(delimiter);
-    delete env.ELECTRON_RUN_AS_NODE;
-    execFileSync(node, [
-      join(stage, npmCli), "ci", "--omit=dev", "--no-audit", "--no-fund",
-    ], { cwd: stage, env, stdio: "inherit" });
+    const { node, env, npm } = runtimeCommands(stage);
+    npm(["ci", "--omit=dev", "--no-audit", "--no-fund"], stage);
 
-    // 第二步，验证实际 CLI 可运行，再发布清单和运行时给应用打包。
+    // 第二步，先放入随包通道插件，再准备 Agent 和本地插件。本地同 ID 的源码可以覆盖随包版本。
+    await Promise.all(
+      bundledPlugins.map(({ id, packageName }) =>
+        cp(join(stage, "node_modules", packageName), bundledPluginPath(stage, openclawEntry, id), {
+          recursive: true,
+          verbatimSymlinks: true,
+          force: false,
+          errorOnExist: true,
+        }),
+      ),
+    );
+    await prepareLocalAssets(packageDir, stage, openclawEntry, npm);
+
+    // 第三步，用临时目录里的 Node.js 核对 CLI 版本，通过后再替换旧运行时。
     const cliVersion = execFileSync(node, [join(stage, openclawEntry), "--version"], {
-      cwd: stage, env, encoding: "utf8", timeout: 30_000,
+      cwd: stage,
+      env,
+      encoding: "utf8",
+      timeout: 30_000,
     }).trim();
     if (!cliVersion.split(/\s+/).includes(manifest.openclawVersion)) {
       throw new Error(`OpenClaw CLI 版本校验失败。${cliVersion}`);
@@ -111,4 +158,56 @@ async function prepareRuntime() {
   }
 }
 
+async function prepareRuntime() {
+  if (!archiveChecksum) throw new Error(`没有适用于 ${platform}-${arch} 的内置 Node.js。`);
+  const descriptor = JSON.parse(await readFile(join(dependenciesDir, "package.json"), "utf8"));
+  const lock = await readFile(join(dependenciesDir, "package-lock.json"));
+  const manifest = {
+    format: 1,
+    platform,
+    arch,
+    nodeVersion,
+    openclawVersion: descriptor.dependencies.openclaw,
+    lockSha256: createHash("sha256").update(lock).digest("hex"),
+    nodeExecutable,
+    openclawEntry,
+  };
+  if (await hasRuntime(manifest)) {
+    // 缓存只决定是否重新安装基础运行时。Agent 模板和插件源码每次都要同步。
+    console.log(`复用已准备的 OpenClaw 运行时（${manifest.openclawVersion}）。${runtimeDir}`);
+    await prepareLocalAssets(
+      packageDir,
+      runtimeDir,
+      openclawEntry,
+      runtimeCommands(runtimeDir).npm,
+    );
+    return;
+  }
+  await installRuntime(manifest, lock);
+}
+
+async function linkRuntimePlugins() {
+  const link = runtimePluginLinkPath(runtimeDir);
+  const extensions = bundledPluginsPath(runtimeDir, openclawEntry);
+  const expected = await realpath(extensions);
+  const existing = await lstat(link).catch((error) => {
+    if (error.code !== "ENOENT") throw error;
+  });
+  if (existing) {
+    if (!existing.isSymbolicLink()) throw new Error(`插件浏览路径已被文件或目录占用：${link}`);
+    const current = await realpath(link).catch((error) => {
+      if (error.code !== "ENOENT") throw error;
+    });
+    if (current === expected) return;
+    await rm(link, { force: true });
+  }
+
+  // 在运行时发布到最终位置后建立浏览入口，Windows 的目录联接需要绝对目标路径。
+  const target = windows ? extensions : relative(runtimeDir, extensions);
+  await symlink(target, link, windows ? "junction" : "dir").catch(async (error) => {
+    if (error.code !== "EEXIST" || (await realpath(link)) !== expected) throw error;
+  });
+}
+
 await prepareRuntime();
+await linkRuntimePlugins();

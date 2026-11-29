@@ -25,7 +25,10 @@ const channelCatalog: Record<string, ChannelCatalog> = {
   slack: { name: "Slack", description: "在 Slack 频道中与助手对话，与团队共享任务结果。", guide: "slack/setup" },
 };
 const featuredChannels = ["openclaw-weixin", "wecom", "openclaw-qqbot", "feishu"];
-const channelAliases = new Map([["wechat", "openclaw-weixin"], ["weixin", "openclaw-weixin"], ["qqbot", "openclaw-qqbot"]]);
+const channelAliases = new Map([
+  ["wechat", "openclaw-weixin"], ["weixin", "openclaw-weixin"], ["qqbot", "openclaw-qqbot"],
+  ["wecom-openclaw-plugin", "wecom"], ["openclaw-lark", "feishu"], ["feishu-openclaw-plugin", "feishu"],
+]);
 
 type ChannelAccount = { enabled?: boolean; configured?: boolean; connected?: boolean; running?: boolean; lastError?: string | null };
 type Snapshot = {

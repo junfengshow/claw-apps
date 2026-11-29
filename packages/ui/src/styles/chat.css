@@ -12,30 +12,11 @@
 .workspace__heading h1, .workspace__heading > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workspace__heading h1 { margin: 0; line-height: 1.3; font-size: 17px; font-weight: 650; }
 .workspace__heading > span { color: var(--muted); font-size: 12px; }
-.agent-avatar {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-control);
-  background: var(--accent-panel);
-  color: var(--accent-ink);
-  flex-shrink: 0;
-}
 .workspace__notice { margin: 12px var(--conversation-gutter) 0; color: var(--danger); font-size: 13px; overflow-wrap: anywhere; }
 .assistant-header { justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .assistant-header > h1 { margin: 0; font-size: 17px; font-weight: 650; }
 .assistant-header__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .assistant-header__actions .button { min-height: 34px; padding: 5px 9px; font-size: 13px; }
-.assistant-agent {
-  max-width: min(160px, 50vw);
-  min-height: 34px;
-  padding: 4px 8px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  border-radius: var(--radius-control);
-  font-size: 13px;
-}
 .chat-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .chat-panel--welcome {
   justify-content: safe center;
@@ -45,6 +26,7 @@
 .timeline { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: thin; }
 .timeline > .page-feedback { margin: auto; }
 .chat-panel--welcome .timeline { flex: 0 0 auto; }
+.chat-panel--welcome .composer textarea { min-height: clamp(68px, 12vh, 114px); }
 .chat-welcome {
   display: grid;
   justify-items: center;
@@ -92,58 +74,24 @@
   border-radius: var(--radius-card);
   background: var(--soft);
 }
-.message__author { display: block; color: var(--muted); font-size: 12px; font-weight: 650; margin-bottom: 4px; }
-.message--assistant .message__author { margin-bottom: 9px; }
+.message__author {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.message__author > span:last-child { min-width: 0; }
 .message__plain, .message__pending { margin: 0; white-space: pre-wrap; }
+.message__attachments { display: grid; gap: 3px; margin: 5px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.message__attachments li { display: flex; align-items: baseline; gap: 6px; color: var(--muted); }
 .message__pending { color: var(--muted); }
-.message__markdown :first-child { margin-top: 0; }
-.message__markdown :last-child { margin-bottom: 0; }
-.message__markdown a { color: var(--accent-ink); text-underline-offset: 3px; }
-.message__markdown pre { overflow: auto; padding: 13px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--soft); }
-.message__markdown :not(pre) > code { padding: 1px 4px; border-radius: 4px; background: var(--soft); }
-.message__markdown table { display: block; overflow-x: auto; border-collapse: collapse; }
-.message__markdown th, .message__markdown td { padding: 5px 9px; border: 1px solid var(--line); }
-.message__markdown blockquote { margin-inline: 0; border-left: 3px solid var(--accent-line); padding-left: 13px; color: var(--muted); }
-
-.composer-wrap {
-  flex-shrink: 0;
-  width: min(100%, var(--conversation-width));
-  margin-inline: auto;
-  padding: 0 var(--conversation-gutter) 22px;
-}
-.composer {
-  background: var(--panel);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-chat);
-  padding: 12px;
-  box-shadow: var(--shadow);
-}
-.composer:focus-within { border-color: var(--focus); }
-.composer textarea {
-  display: block;
-  width: 100%;
-  min-height: 50px;
-  max-height: 180px;
-  padding: 3px 5px;
-  border: 0;
-  outline: 0;
-  resize: vertical;
-  background: transparent;
-  font-size: 15px;
-  line-height: 1.5;
-}
-.chat-panel--welcome .composer textarea { min-height: clamp(80px, 14vh, 130px); }
-.composer textarea::placeholder { color: var(--muted); }
-.composer__actions { display: flex; justify-content: space-between; align-items: center; margin-top: 7px; }
-.composer__hint { font-size: 12px; margin-left: 5px; color: var(--muted); }
-
-.composer-wrap > .error-line { margin-bottom: 9px; }
 
 @media (max-width: 740px) {
   .workspace__header { padding-block: 9px; min-height: 52px; }
   .workspace__heading h1 { font-size: 15px; }
-  .agent-avatar { width: 32px; height: 32px; }
   .chat-welcome { gap: 12px; padding-bottom: 19px; }
   .transcript { padding-block: 18px 24px; gap: 19px; }
-  .composer-wrap { padding-bottom: max(13px, env(safe-area-inset-bottom)); }
 }

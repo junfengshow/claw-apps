@@ -6,21 +6,30 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "preinstall": "pnpm -C ../chat-composer install --frozen-lockfile && pnpm -C ../chat-output install --frozen-lockfile",
+    "format": "prettier --write . --ignore-path ../../.gitignore --ignore-path ../../.prettierignore",
+    "format:check": "prettier --check . --ignore-path ../../.gitignore --ignore-path ../../.prettierignore",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@claw-apps/openclaw": "workspace:*",
-    "@claw-apps/ui": "workspace:*",
+    "@claw-apps/chat-composer": "link:../chat-composer",
+    "@claw-apps/chat-output": "link:../chat-output",
+    "@claw-apps/openclaw": "link:../openclaw",
+    "@claw-apps/ui": "link:../ui",
     "lucide-react": "^0.577.0",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1"
+    "qrcode.react": "^4.2.0"
   },
   "peerDependencies": {
-    "react": "catalog:",
-    "react-router": "catalog:"
+    "react": "^19.2.0",
+    "react-router": "^7.18.0"
   },
   "devDependencies": {
-    "@types/react": "catalog:",
+    "@types/react": "^19.2.0",
+    "prettier": "3.10.1",
     "typescript": "~5.9.3"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.19.0"
   }
 }

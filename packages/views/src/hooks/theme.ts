@@ -20,6 +20,15 @@ export function useTheme() {
   const theme = preference === "system" ? (systemDark ? "dark" : "light") : preference;
 
   useEffect(() => {
+    // 独立窗口与工作台共用主题偏好，其他窗口切换时立即同步。
+    function sync(event: StorageEvent) {
+      if (event.key === storageKey || event.key === null) setPreference(readTheme());
+    }
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+
+  useEffect(() => {
     if (preference !== "system") return;
     const query = matchMedia(systemColorScheme);
     const sync = () => setSystemDark(query.matches);

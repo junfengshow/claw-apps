@@ -1,0 +1,68 @@
+/* 消息内容沿用应用的主题变量，样式限定在输出组件内。 */
+.chat-output--plain {
+  white-space: pre-wrap;
+}
+.chat-output > :first-child {
+  margin-top: 0;
+}
+.chat-output > :last-child {
+  margin-bottom: 0;
+}
+.chat-output a {
+  color: var(--accent-ink);
+  text-underline-offset: 3px;
+}
+.chat-output [data-streamdown="inline-code"] {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--soft);
+}
+.chat-output blockquote {
+  margin-inline: 0;
+  border-left: 3px solid var(--accent-line);
+  padding-left: 13px;
+  color: var(--muted);
+}
+
+.chat-output [data-streamdown="code-block"] {
+  overflow: hidden;
+  margin-block: 1em;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--soft);
+}
+.chat-output [data-streamdown="code-block-header"] {
+  padding: 5px 13px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.chat-output [data-streamdown="code-block-header"][data-language=""] {
+  display: none;
+}
+.chat-output [data-streamdown="code-block-body"],
+.chat-output [data-streamdown="table-wrapper"] > div {
+  overflow: auto;
+}
+.chat-output pre {
+  margin: 0;
+  padding: 13px;
+  overflow-wrap: normal;
+}
+.chat-output [data-streamdown="table-wrapper"] {
+  margin-block: 1em;
+}
+.chat-output table {
+  border-collapse: collapse;
+}
+.chat-output th,
+.chat-output td {
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+}
+.chat-output .task-list-item {
+  list-style: none;
+}
+.chat-output input[type="checkbox"] {
+  accent-color: var(--accent);
+}

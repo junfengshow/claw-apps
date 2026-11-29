@@ -1,0 +1,215 @@
+.desktop-log-details__header {
+  padding-top: 10px;
+}
+.desktop-log-summary__header,
+.desktop-log-summary__status,
+.desktop-log-details__header,
+.desktop-log-details__actions,
+.desktop-log-details__filter.field,
+.desktop-log-details__empty,
+.desktop-log-details__footer,
+.desktop-log-details__footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.desktop-log-summary__header,
+.desktop-log-details__header,
+.desktop-log-details__footer {
+  justify-content: space-between;
+}
+
+.desktop-log-summary__header {
+  padding: 17px var(--settings-padding);
+  border-bottom: 1px solid var(--line);
+}
+
+.desktop-log-summary h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 660;
+}
+
+.desktop-log-summary__header p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.desktop-log-summary__status {
+  min-height: 52px;
+  padding: 8px var(--settings-padding);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.desktop-log-summary__status p,
+.desktop-log-details__empty p,
+.desktop-log-details__footer p {
+  margin: 0;
+}
+
+.desktop-log-summary .desktop-log-error {
+  margin: 0;
+  padding: 0 var(--settings-padding) 12px;
+  font-size: 13px;
+}
+
+.desktop-log-error {
+  color: var(--danger);
+}
+
+.desktop-log-details {
+  --log-window-padding: clamp(14px, 3.2vw, 26px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  height: 100dvh;
+  padding: var(--log-window-padding);
+}
+
+.desktop-log-details__header h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 680;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.desktop-log-details__filter select:hover {
+  border-color: var(--line-strong);
+}
+
+.desktop-log-details__clear {
+  color: var(--danger);
+}
+
+.desktop-log-details__clear:hover:not(:disabled) {
+  background: var(--alert);
+}
+
+.desktop-log-success {
+  margin-inline-end: 10px;
+  color: var(--status-success);
+}
+
+.desktop-log-details__records {
+  min-width: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  scroll-padding-top: 42px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.desktop-log-details__message {
+  margin: 0;
+  padding: 20px;
+  font-size: 14px;
+}
+
+.desktop-log-details__footer {
+  min-height: var(--control-height);
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.desktop-log-table {
+  table-layout: fixed;
+  width: 100%;
+  border-spacing: 0;
+  text-align: start;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.desktop-log-table :is(th, td) {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.desktop-log-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--soft);
+  color: var(--muted);
+  font-weight: 620;
+}
+
+.desktop-log-table th:nth-child(1) {
+  width: 11.5em;
+}
+.desktop-log-table th:nth-child(2) {
+  width: 5.5em;
+}
+.desktop-log-table th:nth-child(3) {
+  width: 5.5em;
+}
+.desktop-log-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.desktop-log-table td[colspan] {
+  padding: 0;
+}
+.desktop-log-table time {
+  font-variant-numeric: tabular-nums;
+}
+.desktop-log-table summary {
+  cursor: pointer;
+}
+.desktop-log-table summary:hover {
+  color: var(--accent-ink);
+}
+
+.desktop-log-table pre {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  background: var(--soft);
+  font:
+    12px/1.5 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.desktop-log-level {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--soft);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.desktop-log-level[data-level="warn"] {
+  color: var(--status-pending);
+}
+.desktop-log-level[data-level="error"] {
+  background: var(--alert);
+  color: var(--danger);
+}
+
+@media (max-width: 560px) {
+  .desktop-log-table :is(th, td) {
+    padding-inline: 8px;
+  }
+  .desktop-log-table th:nth-child(1) {
+    width: 8.5em;
+  }
+  .desktop-log-table th:nth-child(2),
+  .desktop-log-table th:nth-child(3) {
+    width: 4.5em;
+  }
+}

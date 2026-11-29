@@ -1,7 +1,5 @@
-import type { ModelSettings, ModelSettingsAdapter, ModelSettingsUpdate } from "@claw-apps/openclaw/model-settings";
-
-// 与本机开发服务共用模型配置接口地址。
-export const DEV_MODEL_SETTINGS_PATH = "/__claw-apps/model-settings";
+import type { ModelSettings, ModelSettingsAdapter, ModelSettingsUpdate } from "@claw-apps/openclaw/settings/models";
+import { DEV_MODEL_SETTINGS_PATH } from "./endpoints";
 
 async function request<T>(update?: ModelSettingsUpdate): Promise<T> {
   const response = await fetch(DEV_MODEL_SETTINGS_PATH, {

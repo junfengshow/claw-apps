@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { useAgents, useApp } from "./gateway";
+import { useApp } from "./gateway";
 import { useSessions } from "./sessions";
 import { useTheme } from "./theme";
 
 export function useWorkspace(agentId?: string) {
-  const app = useApp();
-  const { roster, loading } = useAgents(app, app.status);
+  const { roster, loading } = useApp().agentRoster;
   const { agents, defaultId, error } = roster;
   const defaultAgent = agents.find((agent) => agent.id === defaultId) ?? agents[0];
   const currentAgent = agents.find((agent) => agent.id === agentId);

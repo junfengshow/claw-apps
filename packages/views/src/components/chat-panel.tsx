@@ -1,25 +1,43 @@
-import { ArrowUp, Bot, CircleAlert, Square } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import { Button } from "@claw-apps/ui";
-import { useApp } from "../hooks/gateway";
+import { Bot, Paperclip } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
+import { ChatComposer, type ChatDraft } from "@claw-apps/chat-composer";
+import "@claw-apps/chat-composer/styles.css";
+import { ChatOutput } from "@claw-apps/chat-output";
+import "@claw-apps/chat-output/styles.css";
+import { AgentAvatar } from "@claw-apps/ui";
 import { useChat } from "../hooks/chat";
+import { useApp } from "../hooks/gateway";
 
-export function ChatPanel({ sessionKey, name, refreshSessions, onMessageSent, onBusyChange }: {
+export function ChatPanel({
+  sessionKey, name, agentId, avatarUrl, emoji, sessions, onNewSession, onSelectSession,
+  refreshSessions, onMessageSent, onBusyChange, syncChannelMessages,
+}: {
   sessionKey: string;
   name: string;
+  agentId: string;
+  avatarUrl?: string;
+  emoji?: string;
+  sessions: { key: string; label: string }[];
+  onNewSession: () => void;
+  onSelectSession: (key: string) => void;
   refreshSessions: () => void;
   onMessageSent?: () => void;
   onBusyChange?: (busy: boolean) => void;
+  syncChannelMessages?: boolean;
 }) {
-  const { status } = useApp();
+  const { gateway, status } = useApp();
   const connected = status.phase === "connected";
-  const { messages, run, loading, error, send, abort } = useChat(sessionKey, refreshSessions);
-  const [draft, setDraft] = useState("");
+  const { messages, run, loading, error, session, send, abort } = useChat(sessionKey, refreshSessions, syncChannelMessages);
+  const [hasDraft, setHasDraft] = useState(false);
   const timeline = useRef<HTMLDivElement>(null);
   const welcome = messages.length === 0 && !loading && !run;
-  const busy = loading || Boolean(run) || Boolean(draft.trim());
+  const busy = loading || Boolean(run) || hasDraft;
+  const loadModels = useCallback(async () => {
+    const { models } = await gateway.request("models.list", session.id ? { sessionKey } : { agentId });
+    return models;
+  }, [agentId, gateway, session.id, sessionKey]);
+  const loadConnectors = useCallback(() => gateway.listMcpConnectors(), [gateway]);
 
   useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
 
@@ -27,15 +45,10 @@ export function ChatPanel({ sessionKey, name, refreshSessions, onMessageSent, on
     if (timeline.current) timeline.current.scrollTop = timeline.current.scrollHeight;
   }, [messages, run]);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!connected || !draft.trim() || run || loading) return;
-    const text = draft;
-    setDraft("");
-    void send(text).then((accepted) => {
-      if (accepted) onMessageSent?.();
-      else setDraft((current) => current || text);
-    });
+  async function submit(draft: ChatDraft) {
+    const accepted = await send(draft);
+    if (accepted) onMessageSent?.();
+    return accepted;
   }
 
   return (
@@ -53,59 +66,47 @@ export function ChatPanel({ sessionKey, name, refreshSessions, onMessageSent, on
         )}
         {(messages.length > 0 || run) && (
           <div className="transcript" role="log" aria-label="会话消息" aria-live="off">
-            {messages.map(({ role, text }, index) => (
-              <article key={index} className={`message message--${role}`}>
-                <span className="message__author">{role === "user" ? "你" : name}</span>
-                {role === "user" ? <p className="message__plain">{text}</p> : <MessageContent text={text} />}
+            {messages.map(({ role, text, attachments }, index) => (
+              <article key={index} className={`message message--${role}`}
+                aria-label={role === "user" ? "用户消息" : undefined}>
+                {role === "assistant" && <AssistantMessageAuthor name={name} avatarUrl={avatarUrl} emoji={emoji} />}
+                {role === "user"
+                  ? text && <p className="message__plain">{text}</p>
+                  : <ChatOutput text={text} />}
+                {attachments && attachments.length > 0 && (
+                  <ul className="message__attachments" aria-label="消息附件">
+                    {attachments.map((file, index) => <li key={index}><Paperclip size={13} />{file}</li>)}
+                  </ul>
+                )}
               </article>
             ))}
             {run && (
               <article className="message message--assistant">
-                <span className="message__author">{name}</span>
+                <AssistantMessageAuthor name={name} avatarUrl={avatarUrl} emoji={emoji} />
                 {run.text && run.text.trim() !== "NO_REPLY"
-                  ? <MessageContent text={run.text} />
+                  ? <ChatOutput text={run.text} streaming />
                   : <p className="message__pending" role="status">正在生成回复…</p>}
               </article>
             )}
           </div>
         )}
       </div>
-      <div className="composer-wrap">
-        {error && <p className="error-line" role="alert"><CircleAlert size={16} /> {error}</p>}
-        <form className="composer" onSubmit={submit}>
-          <textarea name="message" aria-label="消息" placeholder={connected ? `发送消息给 ${name}` : "等待网关连接"}
-            value={draft} rows={2} disabled={!connected}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
-              }
-            }} />
-          <div className="composer__actions">
-            <span className="composer__hint">Shift + Enter 换行</span>
-            {run
-              ? <Button variant="secondary" onClick={() => void abort()} disabled={!connected}><Square size={15} /> 停止</Button>
-              : <Button type="submit" disabled={!connected || loading || !draft.trim()}>发送 <ArrowUp size={16} /></Button>}
-          </div>
-        </form>
-      </div>
+      <ChatComposer name={name} connected={connected} loading={loading} running={Boolean(run)}
+        error={error} sessionKey={sessionKey} sessions={sessions} settings={session.settings}
+        defaultModel={session.defaultModel} activeGoal={session.goal?.status === "active" ? session.goal.objective : undefined}
+        loadModels={loadModels} loadConnectors={connected && status.canManageConnectors ? loadConnectors : undefined}
+        connectorSettingsLink={<Link to="/settings?tab=gateway">网关设置</Link>}
+        onSubmit={submit} onAbort={() => void abort()} onDraftChange={setHasDraft}
+        onNewSession={onNewSession} onSelectSession={onSelectSession} />
     </div>
   );
 }
 
-function MessageContent({ text }: { text: string }) {
+function AssistantMessageAuthor({ name, avatarUrl, emoji }: { name: string; avatarUrl?: string; emoji?: string }) {
   return (
-    <div className="message__markdown">
-      <Markdown remarkPlugins={[remarkGfm]} skipHtml disallowedElements={["img"]}
-        components={{
-          a: ({ node: _node, href, children, ...props }) =>
-            href && /^https?:\/\//i.test(href)
-              ? <a {...props} href={href} target="_blank" rel="noreferrer">{children}</a>
-              : <span>{children}</span>,
-        }}>
-        {text}
-      </Markdown>
-    </div>
+    <header className="message__author">
+      <AgentAvatar avatarUrl={avatarUrl} emoji={emoji} size="small" />
+      <span>{name}</span>
+    </header>
   );
 }

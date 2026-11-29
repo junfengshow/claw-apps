@@ -1,0 +1,311 @@
+/* 沿用工作区的滚动区域，窄窗口仅让表格横向滚动。 */
+.cron-workspace {
+  flex: 1 1 auto;
+}
+.cron-heading {
+  flex-wrap: wrap;
+}
+.cron-heading__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.cron-nav {
+  display: flex;
+  gap: 18px;
+  margin-bottom: 15px;
+  border-bottom: 1px solid var(--line);
+}
+.cron-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 620;
+}
+.cron-nav a:hover,
+.cron-nav a[aria-current="page"] {
+  color: var(--accent-ink);
+}
+.cron-nav a[aria-current="page"] {
+  border-bottom-color: var(--accent);
+}
+.cron-notice {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.cron-notice a {
+  margin-inline-start: 6px;
+  color: var(--accent-ink);
+}
+.cron-notice--success {
+  color: var(--status-success);
+}
+.cron-offline {
+  display: grid;
+  justify-items: center;
+  padding: 28px 14px;
+  text-align: center;
+}
+.cron-offline .page-feedback {
+  min-height: 60px;
+}
+
+.cron-table-wrap {
+  overflow-x: auto;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+.cron-table-wrap:focus-visible {
+  outline-offset: -3px;
+}
+.cron-table {
+  width: 100%;
+  min-width: 500px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+.cron-table thead {
+  background: var(--soft);
+  color: var(--muted);
+}
+.cron-table th,
+.cron-table td {
+  padding: 12px 13px;
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.cron-table th {
+  font-weight: 640;
+}
+.cron-table thead th:first-child {
+  width: 29%;
+  padding-inline-start: var(--settings-padding);
+}
+.cron-table--runs thead th:last-child {
+  width: 33%;
+}
+.cron-table tbody tr {
+  border-top: 1px solid var(--line);
+}
+.cron-table tbody td:first-child,
+.cron-table tbody th:first-child {
+  padding-inline-start: var(--settings-padding);
+}
+.cron-table tbody > tr:last-child > td[colspan] {
+  padding-block: 0;
+}
+.cron-table tbody > tr > td[colspan] > p {
+  margin: 0;
+  text-align: center;
+}
+.cron-link {
+  color: var(--accent-ink);
+  text-underline-offset: 3px;
+}
+.cron-link:hover {
+  color: var(--ink);
+}
+.cron-row-note {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.cron-time {
+  font-variant-numeric: tabular-nums;
+}
+.cron-expression {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.cron-muted {
+  color: var(--muted);
+}
+.cron-read-error {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  color: var(--danger);
+}
+.cron-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px var(--settings-padding);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.cron-pagination__actions {
+  display: flex;
+  gap: 6px;
+}
+.cron-pagination__actions .button {
+  padding-inline: 9px;
+}
+
+.cron-back {
+  margin: 0 0 10px -9px;
+}
+.cron-detail {
+  padding: var(--settings-padding);
+}
+.cron-detail__header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.cron-detail__header h2 {
+  margin: 0;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.cron-detail__header p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.cron-detail__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 14px 18px;
+  margin: 16px 0;
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+}
+.cron-detail__facts dt {
+  margin: 0 0 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.cron-detail__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.cron-detail__last-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.cron-detail__content h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.cron-detail__content p,
+.cron-run-details p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cron-history h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 20px 0 10px;
+  font-size: 16px;
+}
+.cron-run-details summary {
+  cursor: pointer;
+  color: var(--accent-ink);
+}
+.cron-run-details summary:hover {
+  text-decoration: underline;
+}
+.cron-run-details p {
+  margin-top: 6px;
+}
+.cron-result-error {
+  color: var(--danger);
+}
+
+.cron-dialog {
+  width: min(580px, calc(100% - 24px));
+  max-height: calc(100dvh - 30px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+.cron-dialog::backdrop {
+  background: var(--overlay);
+}
+.cron-form {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: calc(100dvh - 32px);
+}
+.cron-form h2,
+.cron-dialog__discard h2 {
+  margin: 0;
+  padding: 16px 18px;
+  font-size: 18px;
+}
+.cron-form__fields {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 18px 14px;
+  overflow: auto;
+  border: 0;
+  scrollbar-gutter: stable;
+}
+.cron-form__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.cron-form [aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.cron-dialog__footer,
+.cron-dialog__discard .cron-dialog__actions {
+  padding: 12px 18px;
+}
+.cron-dialog__footer {
+  border-top: 1px solid var(--line);
+}
+.cron-dialog__footer .error-line {
+  margin-bottom: 8px;
+}
+.cron-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.cron-dialog__actions .button[type="submit"] {
+  min-width: 98px;
+}
+
+@media (max-width: 520px) {
+  .cron-heading {
+    column-gap: 8px;
+  }
+  .cron-heading__actions {
+    margin-inline-start: 0;
+  }
+  .cron-form__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,14 @@
+.empty-state { display: grid; justify-items: center; text-align: center; padding: 24px; }
+.empty-state__icon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 19px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-chat);
+  background: var(--accent-panel);
+  color: var(--accent-ink);
+}
+.empty-state h1 { margin: 0; font-size: clamp(23px, 4vw, 34px); line-height: 1.25; letter-spacing: -.05em; font-weight: 670; }
+.empty-state p { max-width: 42ch; margin: 12px 0 21px; color: var(--muted); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -1,7 +1,14 @@
 /* 先加载主题和通用控件，再加载各区域的布局覆盖。 */
 @import "./styles/theme.css";
 @import "./styles/base.css";
+@import "./components/agent-avatar/styles.css";
+@import "./components/button/styles.css";
+@import "./components/destructive-action-dialog/styles.css";
+@import "./components/empty-state/styles.css";
+@import "./components/status-badge/styles.css";
 @import "./styles/controls.css";
 @import "./styles/shell.css";
 @import "./styles/chat.css";
 @import "./styles/settings.css";
+@import "./styles/scheduled-tasks.css";
+@import "./styles/startup.css";

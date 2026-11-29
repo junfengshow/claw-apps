@@ -1,0 +1,32 @@
+.destructive-action-dialog {
+  width: min(calc(100% - 32px), 400px);
+  max-height: calc(100dvh - 32px);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.destructive-action-dialog::backdrop {
+  background: var(--overlay);
+}
+.destructive-action-dialog h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.destructive-action-dialog p {
+  margin: 12px 0 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.destructive-action-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+.destructive-action-dialog__actions .button--danger {
+  min-width: 100px;
+}
