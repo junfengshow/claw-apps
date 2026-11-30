@@ -16,7 +16,7 @@ import {
 import { createDesktopGateway } from "@claw-apps/openclaw/gateway/desktop";
 import { createLocalChannelSettings } from "@claw-apps/openclaw/settings/channels/local";
 import { createLocalModelSettings } from "@claw-apps/openclaw/settings/models/local";
-import dockIcon from "@claw-apps/ui/icons/logo/logo-red.png?asset";
+import dockIcon from "../../assets/dock-icon.png?asset";
 import { desktopApp } from "../shared/app.ts";
 import { discoverWindowOpener } from "./discover-window.ts";
 
@@ -133,6 +133,7 @@ async function start() {
   // 第四步，Electron 就绪后完成当前应用的启动准备，再放行窗口创建。
   await app.whenReady();
   write("desktop", "info", "electron_ready");
+  // 打包版由系统读取应用图标，开发版在这里加载同一张素材。
   if (!app.isPackaged) app.dock?.setIcon(dockIcon);
   registerDesktopShortcuts();
   if (quitting) return;
