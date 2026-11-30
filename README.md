@@ -1,6 +1,26 @@
 # Claw Apps
 
-基于 OpenClaw 的 Agent 工作台。两个桌面应用和 Web 端可分别启动和构建。各应用从 OpenClaw 网关读取 Agent 列表，支持新建、切换会话、流式回复和停止生成。
+Claw Apps 是基于 OpenClaw 的 Agent 工作台，包含通用桌面应用「蝶恋花」、汽车行业应用「汽车助手」和 Web 端。各应用可独立启动和构建。
+
+## 开发思路
+
+把桌面 Agent 应用常用的网关接入、会话和界面封装成共享包。新的子应用可以直接使用这套工作台，把开发时间集中在行业知识、专用工具和任务流程上。
+
+- **封装 OpenClaw 能力。** `packages/openclaw` 统一处理网关连接、认证、Agent 列表、会话与流式回复，以及模型和通道配置。桌面应用可以随安装包分发 OpenClaw，在本机启动网关。 [OpenClaw 共享包](packages/openclaw)
+- **复用桌面工作台。** `packages/desktop-electron` 提供窗口、IPC、preload 桥接和打包能力，`packages/views` 提供会话、定时任务、专家、技能与连接器市场以及结果集页面。各应用在自己的入口选择要用的页面和功能。 [Electron 共享包](packages/desktop-electron) · [共享页面](packages/views)
+- **在子应用内实现行业特性。** 子应用可定义自己的品牌、导航、Agent 提示词、知识资料与技能。汽车助手在共享会话和任务界面上加入「汽车选购」「修车.养车」两个专用 Agent、购车和维修任务模板，以及车型发现页和知识库。 [汽车助手源码](apps/desktop-car) · [汽车 Agent 模板](apps/desktop-car/agents)
+
+开发新的行业应用时，可以从现有 Electron 入口起步，先接入共享工作台，再按场景补充 Agent 和业务页面。 [新增桌面应用](#新增桌面应用)
+
+## 应用截图
+
+### 汽车助手 · 新会话
+
+![汽车助手的新会话界面，侧栏包含汽车选购、修车养车、发现和知识库](docs/screenshots/desktop-car-chat.png)
+
+### 蝶恋花 · 专家、技能与连接器市场
+
+![蝶恋花的专家市场，展示代码审阅专家和资料研究专家](docs/screenshots/desktop-extension-market.png)
 
 ## 开发
 

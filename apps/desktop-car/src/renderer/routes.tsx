@@ -5,6 +5,7 @@ import {
   AgentPage,
   AssistantsPage,
   HomePage,
+  ScheduledTasksPage,
   SettingsPage,
   WorkspaceLayout,
   type WorkspaceFeature,
@@ -47,6 +48,7 @@ export function DesktopCarRoutes() {
         <Route path="agents/:agentId" element={<AgentPage />} />
         <Route path="assistants" element={<AssistantsPage />} />
         <Route path="extensions" element={<ExtensionsPage adapter={window.clawExtensions} />} />
+        <Route path="scheduled-tasks/:jobId?" element={<ScheduledTasksPage />} />
         <Route path="library" element={<LibraryPage adapter={window.clawLibrary} />} />
         {navigationItems.map(({ path, Page }) => (
           <Route key={path} path={path} element={<Page />} />
