@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { HashRouter } from "react-router";
-import { readGatewayPreferences } from "@claw-apps/openclaw/gateway";
+import { readLocalGatewayPreferences } from "@claw-apps/openclaw/gateway";
 import logo from "@claw-apps/ui/icons/logo/logo-red-52.png";
 import { AppProvider, GatewayStartup } from "@claw-apps/views";
 import { readDiscoverPreview } from "@claw-apps/views/discover-preview-route";
@@ -23,19 +23,16 @@ const preview = readDiscoverPreview(window.location.hash);
 // 第二步，模板和日志直接渲染。正常工作台才启动网关。
 if (preview) {
   document.title = `${preview.name} · 发现模板`;
-  root.render(<ShowcaseTemplate theme={preview.id} />);
+  root.render(<ShowcaseTemplate />);
 } else if (window.location.hash === DESKTOP_LOGS_HASH) {
   document.documentElement.dataset.titleBar = insetTitleBar ? "inset" : "overlay";
   document.title = "日志详情";
   root.render(<DesktopLogDetailsPage />);
 } else {
   if (insetTitleBar) document.documentElement.dataset.titleBar = "inset";
-  const { id, displayName } = desktopApp;
-  const { mode, port, manageConnectors } = readGatewayPreferences(id, true);
-  const startGateway =
-    mode === "local"
-      ? () => window.clawGateway.connect({ mode: "local", port, manageConnectors })
-      : undefined;
+  const { id, displayName, localGateway } = desktopApp;
+  const startGateway = () =>
+    window.clawGateway.connect(readLocalGatewayPreferences(id, localGateway.port));
 
   root.render(
     <>
@@ -48,7 +45,8 @@ if (preview) {
           gateway={window.clawGateway}
           modelSettings={window.clawModelSettings}
           channelSettings={window.clawChannelSettings}
-          supportsLocalGateway
+          library={window.clawLibrary}
+          localGateway={localGateway}
         >
           <GatewayStartup startGateway={startGateway}>
             <DesktopRoutes />

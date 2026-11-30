@@ -4,11 +4,13 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./desktop-extensions": "./src/pages/extensions/index.tsx",
+    "./desktop-library": "./src/pages/library/index.tsx",
     "./discover-template": "./src/pages/discover/showcase/index.tsx",
     "./discover-preview-route": "./src/pages/discover/preview-route.ts"
   },
   "scripts": {
-    "preinstall": "pnpm -C ../chat-composer install --frozen-lockfile && pnpm -C ../chat-output install --frozen-lockfile",
+    "preinstall": "pnpm -C ../chat-composer install --frozen-lockfile && pnpm -C ../file-preview install --frozen-lockfile",
     "format": "prettier --write . --ignore-path ../../.gitignore --ignore-path ../../.prettierignore",
     "format:check": "prettier --check . --ignore-path ../../.gitignore --ignore-path ../../.prettierignore",
     "typecheck": "tsc -p tsconfig.json"
@@ -16,6 +18,7 @@
   "dependencies": {
     "@claw-apps/chat-composer": "link:../chat-composer",
     "@claw-apps/chat-output": "link:../chat-output",
+    "@claw-apps/file-preview": "link:../file-preview",
     "@claw-apps/openclaw": "link:../openclaw",
     "@claw-apps/ui": "link:../ui",
     "lucide-react": "^0.577.0",

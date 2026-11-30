@@ -5,7 +5,7 @@ import { DiscoverPage } from "./discover";
 export const workspaceFeatures = {
   extensions: { title: "专家 · 技能 · 连接器", Icon: Puzzle },
   "scheduled-tasks": { title: "定时任务", Icon: AlarmClock },
-  library: { title: "资料库", Icon: BookOpen },
+  library: { title: "结果集", Icon: BookOpen },
   discover: { title: "发现", Icon: Compass },
 };
 

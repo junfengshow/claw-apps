@@ -1,11 +1,15 @@
-import { showcaseThemes, type ShowcaseTheme } from "./showcase/themes.ts";
-
 const prefix = "#/discover/preview/";
 
-export function discoverPreviewHash(theme: ShowcaseTheme) {
-  return `${prefix}${theme}`;
-}
+const showcaseDiscoverPreview = {
+  hash: `${prefix}showcase`,
+  name: "作品展示",
+} as const;
+
+const legacyShowcaseIds = ["editorial", "night", "collage", "organic", "blueprint"];
 
 export function readDiscoverPreview(hash: string) {
-  return showcaseThemes.find(({ id }) => discoverPreviewHash(id) === hash);
+  if (hash === showcaseDiscoverPreview.hash) return showcaseDiscoverPreview;
+  if (!hash.startsWith(prefix)) return undefined;
+  // 旧主题链接统一打开作品展示。
+  if (legacyShowcaseIds.includes(hash.slice(prefix.length))) return showcaseDiscoverPreview;
 }

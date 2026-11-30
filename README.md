@@ -18,6 +18,8 @@
 ./scripts/start.sh desktop-car
 ```
 
+汽车助手的「发现」位于 `/cars`，页面、车型配置、样式和配图在 [汽车助手发现页目录](apps/desktop-car/src/renderer/pages/cars) 中维护。
+
 Web 端的本机开发步骤见[运行 Web 端和网关](#运行-web-端和网关)。每个应用和共享包都在自己的目录中维护 `package.json`、锁文件和 TypeScript 配置。应用通过本地链接引用共享源码，安装应用依赖时会自动准备这些包。
 
 ```bash
@@ -81,7 +83,7 @@ pnpm -C apps/desktop run package
 
 ## 启动本机网关
 
-桌面端打开后会在启动页自动启动或复用本机网关，握手成功后进入首页。网关使用随安装包提供的 Node.js 和 OpenClaw。启动失败时可在启动页重试或打开网关设置。断开连接或退出应用时会停止桌面端自己启动的网关。
+Desktop 和 Desktop Car 在启动页自动启动或复用本机网关，握手成功后进入首页。网关使用随安装包提供的 Node.js 和 OpenClaw。网关设置可调整本机端口和管理员选项。断开连接或退出应用时会停止桌面端自己启动的网关。
 
 | 应用 | 本机数据目录 | 默认监听地址 |
 | --- | --- | --- |
@@ -138,19 +140,33 @@ Desktop 和 Web 开发服务可以复用默认端口上已就绪的网关。
 
 在侧栏打开「助理」即可继续该助理的对话。接入微信并产生对话后，助理页会显示并使用原有微信会话，应用内输入的回复留在应用中。应用内独立会话的闲置切换时间可在「设置 → 助理」配置。
 
-「设置 → 助理 → 远程通道」会显示网关返回的消息通道状态。使用随包运行时启动本机网关时，微信和飞书可以扫码接入，飞书、QQ 和企业微信也可以填写机器人凭据。插件随运行时分发，账号凭据由各用户在自己的网关中配置。连接远端网关时，在该网关的 OpenClaw 管理页配置通道。
+「设置 → 助理 → 远程通道」会显示网关返回的消息通道状态。使用随包运行时启动本机网关时，微信和飞书可以扫码接入，飞书、QQ 和企业微信也可以填写机器人凭据。插件随运行时分发，账号凭据由各用户在自己的网关中配置。Web 连接远端网关时，在该网关的 OpenClaw 管理页配置通道。
+
+## 专家 · 技能 · 连接器
+
+在 Desktop 或汽车助手的侧栏打开「专家 · 技能 · 连接器」浏览市场目录。安装或卸载前，在「设置 → OpenClaw 网关」勾选管理员授权选项后重新连接。
+
+- **专家**安装后可以直接发起任务。卸载保留工作区和会话数据。
+- **技能**安装到本机网关的共享技能目录，可供该网关中的专家使用。
+- **连接器**安装后可在会话工具设置中使用。
+
+## 结果集
+
+Desktop 和汽车助手侧栏的「结果集」汇总各自会话中助理交付的附件和网关记录的任务文件。可以按文件名或会话搜索、回到来源会话，或将原始产物另存到本机。
+
+在「结果集」和对话中的文件列表均可预览图片、PDF、静态 HTML、Markdown 和 UTF-8 文本。其他文件可保存副本后打开。
 
 ## 发现模板
 
-从 Desktop 或 Web 的「发现」点击卡片，可以在新窗口预览五种长页风格。五种风格使用同一个 React 组件和同一组内容。复用时从 `@claw-apps/views/discover-template` 导入 `ShowcaseTemplate`，用 `theme` 选择风格，用 `content` 传入自己的数据。
+Desktop 和 Web 的「发现」直接显示作品展示长页。复用时从 `@claw-apps/views/discover-template` 导入 `ShowcaseTemplate`，用 `content` 传入自己的数据。
 
 ```tsx
 import { ShowcaseTemplate } from "@claw-apps/views/discover-template";
 
-<ShowcaseTemplate theme="editorial" content={myContent} />;
+<ShowcaseTemplate content={myContent} />;
 ```
 
-示例数据在 [content.ts](packages/views/src/pages/discover/showcase/content.ts)，五种样式放在 [themes](packages/views/src/pages/discover/showcase/themes) 各自的子目录。也可复制整个 `showcase` 目录到其它 React 应用。
+也可以复制整个 `showcase` 目录到其它 React 应用。默认内容见 [content.ts](packages/views/src/pages/discover/showcase/content.ts)，排版与动效见 [styles.css](packages/views/src/pages/discover/showcase/styles.css)。
 
 ## 目录
 
@@ -164,13 +180,16 @@ import { ShowcaseTemplate } from "@claw-apps/views/discover-template";
 | `scripts` | 本机应用启动与网关命令 |
 | `packages/desktop-electron` | 共用窗口配置、IPC、preload 桥接、日志界面及构建打包 |
 | `packages/desktop-logger` | Desktop 主进程共用的本地日志、脱敏和轮转配置 |
-| `packages/openclaw/src/gateway` | 网关协议、连接适配及本机网关启停和 Agent 工作区 |
+| `packages/openclaw/src/gateway` | 共用网关协议、连接偏好及 Web 连接适配 |
+| `packages/openclaw/src/gateway/local` | Electron 本机网关连接和身份认证、网关进程启停、配置和 Agent 工作区 |
+| `packages/openclaw/src/gateway/market` | Desktop 市场目录、安装与卸载操作 |
 | `packages/openclaw/src/runtime` | 运行时目录、CLI 命令、进程环境和 npm 依赖锁文件 |
 | `packages/openclaw/src/settings` | 模型和通道配置的接口与本机实现 |
 | `packages/openclaw/scripts` | 本机网关命令入口、运行时准备和打包资源复制 |
 | `packages/ui` | 通用组件和样式 |
 | `packages/chat-composer` | 共用 Agent 输入框、草稿类型、绘图和输入区样式 |
 | `packages/chat-output` | 基于 Streamdown 的流式回复和历史 Markdown 渲染 |
+| `packages/file-preview` | 共用文件预览弹窗、格式解析和内容渲染 |
 | `packages/views` | 可复用的页面内容、布局组件和 Hooks |
 | `packages/views/src/pages/settings` | 共用设置页、各设置面板和通道接入弹窗 |
 

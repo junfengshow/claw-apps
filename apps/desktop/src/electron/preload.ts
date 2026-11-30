@@ -1,3 +1,3 @@
 import { exposeDesktopBridge } from "@claw-apps/desktop-electron/preload";
 
-exposeDesktopBridge();
+exposeDesktopBridge({ extensions: true, library: true });

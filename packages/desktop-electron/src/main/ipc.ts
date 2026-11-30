@@ -1,14 +1,18 @@
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
 import type { LogFields, LogWriter } from "@claw-apps/desktop-logger/contract";
 import {
+  DESKTOP_EXTENSIONS_IPC,
+  DESKTOP_LIBRARY_IPC,
   errorMessage,
   GATEWAY_IPC,
   GATEWAY_METHODS,
   isAppSessionKey,
-  isDevelopmentGatewayUrl,
+  isLocalGatewayPort,
+  type ExtensionRequest,
   type GatewayAdapter,
-  type GatewayConnection,
   type GatewayMethod,
+  type LibraryReference,
+  type LocalGatewayConnection,
   type SessionSettingsPatch,
 } from "@claw-apps/openclaw/gateway";
 import {
@@ -21,6 +25,7 @@ import {
   type ModelSettingsAdapter,
   type ModelSettingsUpdate,
 } from "@claw-apps/openclaw/settings/models";
+import { readLibraryPreview, saveLibraryFile, type DesktopLibrarySource } from "./library.ts";
 
 const loggedGatewayActions = new Set<GatewayMethod>([
   "sessions.create",
@@ -75,15 +80,19 @@ export function registerDesktopIpc({
   gateway,
   modelSettings,
   channelSettings,
+  requestExtension,
+  library,
   write,
 }: {
   appId: string;
   localGatewayPort: number;
   rendererUrl: string;
   getWindow: () => BrowserWindow | undefined;
-  gateway: GatewayAdapter;
+  gateway: GatewayAdapter<LocalGatewayConnection>;
   modelSettings: ModelSettingsAdapter;
   channelSettings: ReturnType<typeof createLocalChannelSettings>;
+  requestExtension?: (request: ExtensionRequest) => Promise<unknown>;
+  library?: DesktopLibrarySource;
   write: LogWriter;
 }) {
   // 窗口关闭后可能重新创建，每次调用都核对当前窗口和发起请求的主框架。
@@ -145,17 +154,42 @@ export function registerDesktopIpc({
       trackOperation("ipc", "connectors.list", () => gateway.listMcpConnectors()),
     );
   });
-  ipcMain.handle(GATEWAY_IPC.connect, (event, connection: GatewayConnection) => {
+  if (requestExtension) {
+    ipcMain.handle(DESKTOP_EXTENSIONS_IPC, (event, request: ExtensionRequest) => {
+      checkSender(event);
+      return gatewayReply(requestExtension(request));
+    });
+  }
+  if (library) {
+    ipcMain.handle(DESKTOP_LIBRARY_IPC.list, (event, offset: number) => {
+      checkSender(event);
+      return gatewayReply(library.list(offset));
+    });
+    ipcMain.handle(DESKTOP_LIBRARY_IPC.session, (event, sessionKey: string) => {
+      checkSender(event);
+      return gatewayReply(library.listSession(sessionKey));
+    });
+    ipcMain.handle(DESKTOP_LIBRARY_IPC.preview, (event, reference: LibraryReference) => {
+      checkSender(event);
+      return gatewayReply(library.download(reference).then(readLibraryPreview));
+    });
+    ipcMain.handle(DESKTOP_LIBRARY_IPC.save, (event, reference: LibraryReference, name: string) => {
+      const window = getWindow();
+      checkDesktopSender(event, window, rendererUrl);
+      return gatewayReply(saveLibraryFile(window!, library, reference, name));
+    });
+  }
+  ipcMain.handle(GATEWAY_IPC.connect, (event, connection: LocalGatewayConnection) => {
     checkSender(event);
-    const local = connection?.mode === "local" && typeof connection.port === "number";
-    const remote =
-      connection?.mode === "remote" &&
-      typeof connection.url === "string" &&
-      typeof connection.token === "string";
-    if (local || remote) {
-      return gateway.connect(connection);
+    if (connection?.mode !== "local" || !isLocalGatewayPort(connection.port)) {
+      throw new Error("本机网关配置无效。");
     }
-    throw new Error("网关配置无效。");
+    // 只转发桌面端所需的端口和管理员选项。
+    return gateway.connect({
+      mode: "local",
+      port: connection.port,
+      manageConnectors: connection.manageConnectors === true,
+    });
   });
   ipcMain.handle(GATEWAY_IPC.disconnect, (event) => {
     checkSender(event);
@@ -235,10 +269,7 @@ export function registerDesktopIpc({
       async () => {
         if (input?.action === "cancel") return channelSettings.request(localGatewayPort, input);
         const status = await gateway.getStatus();
-        if (
-          status.phase === "idle" ||
-          (status.mode !== "local" && !isDevelopmentGatewayUrl(status.url, localGatewayPort))
-        ) {
+        if (status.phase === "idle") {
           return { phase: "error" as const, message: "连接本机网关后可配置通道。" };
         }
         if (

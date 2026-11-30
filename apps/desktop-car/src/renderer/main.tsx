@@ -5,7 +5,7 @@ import {
   DesktopLogDetailsPage,
   registerRendererDiagnostics,
 } from "@claw-apps/desktop-electron/renderer";
-import { readGatewayPreferences } from "@claw-apps/openclaw/gateway";
+import { readLocalGatewayPreferences } from "@claw-apps/openclaw/gateway";
 import { AppProvider, GatewayStartup } from "@claw-apps/views";
 import "@claw-apps/ui/styles.css";
 import logo from "../../assets/car.png";
@@ -27,11 +27,8 @@ if (window.location.hash === DESKTOP_LOGS_HASH) {
 } else {
   if (insetTitleBar) document.documentElement.dataset.titleBar = "inset";
   const { id, displayName, localGateway } = desktopApp;
-  const { mode, port, manageConnectors } = readGatewayPreferences(id, true, localGateway.port);
-  const startGateway =
-    mode === "local"
-      ? () => window.clawGateway.connect({ mode: "local", port, manageConnectors })
-      : undefined;
+  const startGateway = () =>
+    window.clawGateway.connect(readLocalGatewayPreferences(id, localGateway.port));
 
   root.render(
     <>
@@ -45,8 +42,8 @@ if (window.location.hash === DESKTOP_LOGS_HASH) {
           gateway={window.clawGateway}
           modelSettings={window.clawModelSettings}
           channelSettings={window.clawChannelSettings}
+          library={window.clawLibrary}
           localGateway={localGateway}
-          supportsLocalGateway
         >
           <GatewayStartup startGateway={startGateway} loadingBackground={<CarStartupBackground />}>
             <DesktopCarRoutes />

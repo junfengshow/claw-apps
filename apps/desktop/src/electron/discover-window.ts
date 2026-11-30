@@ -17,7 +17,7 @@ export function discoverWindowOpener(parent: BrowserWindow, rendererUrl: string)
       minHeight: 480,
       show: false,
       autoHideMenuBar: true,
-      // 模板组件只展示本地内容，预览窗口使用无桥接的沙箱。
+      // 模板内容在本地渲染，预览窗口使用无桥接的沙箱。
       webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
     });
     configureWindowNavigation(preview.webContents);

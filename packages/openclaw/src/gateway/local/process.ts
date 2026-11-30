@@ -4,7 +4,7 @@ import { createServer } from "node:net";
 import { join } from "node:path";
 import { resolveGatewayCommand, type BundledGatewayRuntime } from "../../runtime/command.ts";
 import { gatewayEnvironment } from "../../runtime/environment.ts";
-import { localGatewayUrl } from "../connection.ts";
+import { isLocalGatewayPort, localGatewayUrl } from "../connection.ts";
 import { ensureLocalGatewayConfig, readLocalGatewayToken } from "./config.ts";
 import { ensureWorkspaceFiles } from "./workspace.ts";
 
@@ -36,7 +36,7 @@ function summarizeStartupStderr(stderr: string) {
 }
 
 async function checkPort(port: number) {
-  if (!Number.isInteger(port) || port < 1024 || port > 65535) {
+  if (!isLocalGatewayPort(port)) {
     throw new Error("端口必须是 1024 到 65535 之间的整数。");
   }
   await new Promise<void>((resolve, reject) => {

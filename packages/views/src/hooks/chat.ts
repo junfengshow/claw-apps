@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatDraft, DraftAttachment } from "@claw-apps/chat-composer";
 import {
-  errorMessage, readChatMessages, readChatText,
+  errorMessage, readChatAttachments, readChatMessages, readChatText, readHistoricalTaskFileNames,
   type ChatAttachment, type ChatHistory, type ChatMessage, type SessionSettings, type SessionSettingsPatch,
 } from "@claw-apps/openclaw/gateway";
 import { useApp } from "./gateway";
@@ -9,6 +9,7 @@ import { useApp } from "./gateway";
 interface Run {
   id: string;
   text: string;
+  attachments?: string[];
   local?: boolean;
 }
 
@@ -29,6 +30,10 @@ function firstMessageTitle(message: string) {
 
 function modelRef(model?: string, provider?: string) {
   return model && provider ? `${provider}/${model}` : model;
+}
+
+function mergeAttachments(previous?: string[], next?: string[]) {
+  return [...new Set([...(previous ?? []), ...(next ?? [])])];
 }
 
 function readSessionSettings(info: ChatHistory["sessionInfo"]): SessionSettings {
@@ -54,9 +59,10 @@ async function encodeAttachment({ file, origin }: DraftAttachment): Promise<Chat
 }
 
 export function useChat(sessionKey: string, refreshSessions: () => void, syncChannelMessages = false) {
-  const { gateway, status } = useApp();
+  const { gateway, library, status } = useApp();
   const connected = status.phase === "connected";
   const [messages, setMessages] = useState<TranscriptMessage[]>([]);
+  const [historicalFiles, setHistoricalFiles] = useState<string[]>([]);
   const [run, setRun] = useState<Run | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -87,6 +93,7 @@ export function useChat(sessionKey: string, refreshSessions: () => void, syncCha
       const history = await gateway.request("chat.history", { sessionKey, limit: 100 });
       if (historyVersion.current !== version) return;
       materialized.current = Boolean(history.sessionId || history.messages.length);
+      if (library) setHistoricalFiles(readHistoricalTaskFileNames(history.messages));
       updateSession({
         id: history.sessionId,
         settings: readSessionSettings(history.sessionInfo),
@@ -98,8 +105,18 @@ export function useChat(sessionKey: string, refreshSessions: () => void, syncCha
         const latest = items.at(-1);
         const saved = stored.at(-1);
         // 历史确认了同一条回复时沿用运行 ID，让正在显示的文字继续打完。
-        if (latest?.runId && saved?.role === "assistant" && saved.text === latest.text) {
-          stored[stored.length - 1] = { ...saved, runId: latest.runId };
+        if (latest?.runId && saved?.role === "assistant" &&
+          (saved.text === latest.text || (!latest.text && latest.attachments?.some(
+            (file) => saved.attachments?.includes(file),
+          )))) {
+          stored[stored.length - 1] = {
+            ...saved,
+            runId: latest.runId,
+            attachments: mergeAttachments(latest.attachments, saved.attachments),
+          };
+        } else if (latest?.runId && latest.attachments?.length && saved?.role !== "assistant") {
+          // 附件可能先于历史投影到达，保留刚显示的文件回复。
+          stored.push(latest);
         }
         return stored;
       });
@@ -109,6 +126,7 @@ export function useChat(sessionKey: string, refreshSessions: () => void, syncCha
         updateRun(current?.runId ? {
           id: current.runId,
           text: current.text ?? "",
+          attachments: activeRun.current?.id === current.runId ? activeRun.current.attachments : undefined,
           local: activeRun.current?.id === current.runId && activeRun.current.local,
         } : null);
       }
@@ -117,7 +135,7 @@ export function useChat(sessionKey: string, refreshSessions: () => void, syncCha
     } finally {
       if (historyVersion.current === version) setLoading(false);
     }
-  }, [gateway, sessionKey, updateRun, updateSession]);
+  }, [gateway, library, sessionKey, updateRun, updateSession]);
 
   useEffect(() => {
     if (!connected) return;
@@ -138,23 +156,33 @@ export function useChat(sessionKey: string, refreshSessions: () => void, syncCha
       if (chat.state === "delta") {
         if (current && current.id !== chat.runId) return;
         const previous = current?.text ?? "";
+        const incoming = readChatAttachments(chat.message);
+        const snapshot = readChatText(chat.message);
         // 完整快照已包含本次增量。只有没有快照时，才拼接增量或按替换标记重置正文。
         const next = chat.message != null
-          ? readChatText(chat.message)
+          ? snapshot || (incoming.length && !chat.replace ? previous : "")
           : (chat.replace ? "" : previous) + (chat.deltaText ?? "");
-        updateRun({ ...current, id: chat.runId, text: next });
+        updateRun({
+          ...current, id: chat.runId, text: next,
+          attachments: mergeAttachments(current?.attachments, incoming),
+        });
         return;
       }
 
       if (!current || current.id === chat.runId) {
         updateRun(null);
-        const text = readChatText(chat.message) || current?.text || "";
-        if (text.trim() && text.trim() !== "NO_REPLY" && current) {
+        let text = readChatText(chat.message) || current?.text || "";
+        if (text.trim() === "NO_REPLY") text = "";
+        const attachments = mergeAttachments(current?.attachments, readChatAttachments(chat.message));
+        if ((current && text.trim()) || attachments.length) {
           // 正常完成时沿用流式消息的 ID，即使网关只发了最终正文，也能逐步显示。
-          setMessages((items) => [
-            ...items,
-            { role: "assistant", text, runId: chat.state === "final" ? current.id : undefined },
-          ]);
+          setMessages((items) => {
+            const reply = {
+              role: "assistant" as const, text, attachments,
+              runId: chat.state === "final" ? chat.runId : undefined,
+            };
+            return items.at(-1)?.runId === chat.runId ? items : [...items, reply];
+          });
         }
         if (chat.state === "error") setError(chat.errorMessage ?? "Agent 运行失败。");
       }
@@ -284,5 +312,5 @@ export function useChat(sessionKey: string, refreshSessions: () => void, syncCha
     }
   }
 
-  return { messages, run, loading, error, session, send, abort };
+  return { messages, historicalFiles, run, loading, error, session, send, abort };
 }

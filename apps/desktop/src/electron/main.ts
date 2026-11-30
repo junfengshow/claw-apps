@@ -13,7 +13,6 @@ import {
   resolveDesktopPaths,
   windowWebPreferences,
 } from "@claw-apps/desktop-electron/main";
-import { DEFAULT_LOCAL_GATEWAY } from "@claw-apps/openclaw/gateway";
 import { createDesktopGateway } from "@claw-apps/openclaw/gateway/desktop";
 import { createLocalChannelSettings } from "@claw-apps/openclaw/settings/channels/local";
 import { createLocalModelSettings } from "@claw-apps/openclaw/settings/models/local";
@@ -23,7 +22,7 @@ import { discoverWindowOpener } from "./discover-window.ts";
 
 async function start() {
   // 第一步，先设置应用名，让 Electron 使用对应的用户目录和单实例锁。
-  const { id, name } = desktopApp;
+  const { id, name, localGateway } = desktopApp;
   app.setName(name);
   const userData = app.getPath("userData");
   if (!app.requestSingleInstanceLock()) {
@@ -32,7 +31,6 @@ async function start() {
   }
 
   // 第二步，初始化当前应用的本机网关、诊断和设置服务。
-  const localGateway = DEFAULT_LOCAL_GATEWAY;
   const { rendererUrl, preload } = resolveDesktopPaths(import.meta.dirname);
   const runtime = createDesktopRuntime(import.meta.dirname, localGateway, id);
   const { filePath, clear, write } = createDesktopDiagnostics(id, runtime.stateDir);
@@ -91,6 +89,12 @@ async function start() {
     gateway,
     modelSettings,
     channelSettings,
+    requestExtension: gateway.requestExtension,
+    library: {
+      list: (offset) => gateway.listLibrary(id, offset),
+      listSession: (sessionKey) => gateway.listSessionLibrary(id, sessionKey),
+      download: (reference) => gateway.getLibraryDownload(id, reference),
+    },
     write,
   });
   registerDesktopLogs({ rendererUrl, getWindow, preload, filePath, clearLogs: clear, write });

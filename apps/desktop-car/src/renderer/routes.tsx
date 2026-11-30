@@ -4,29 +4,30 @@ import { DesktopLogSettings } from "@claw-apps/desktop-electron/renderer";
 import {
   AgentPage,
   AssistantsPage,
-  FeaturePage,
   HomePage,
   SettingsPage,
   WorkspaceLayout,
   type WorkspaceFeature,
 } from "@claw-apps/views";
+import { ExtensionsPage } from "@claw-apps/views/desktop-extensions";
+import { LibraryPage } from "@claw-apps/views/desktop-library";
 
 import { desktopApp } from "../shared/app.ts";
-import Cars from "./pages/cars";
-import Knowledge from "./pages/knowledge";
+import { CarDiscoverPage } from "./pages/cars";
+import { CarKnowledgePage } from "./pages/knowledge";
 import { CarNewTaskPage } from "./pages/new-task";
 
 const features: readonly WorkspaceFeature[] = [
-  // "extensions",
-  // "scheduled-tasks",
-  // "library",
+  "extensions",
+  "scheduled-tasks",
+  "library",
   // "discover",
 ];
 
 // 侧栏入口与路由共用同一份定义，确保入口指向对应页面。
 const navigationItems = [
-  { path: "/cars", title: "发现", Icon: CarFront, Page: Cars },
-  { path: "/knowledge", title: "知识库", Icon: BookOpen, Page: Knowledge },
+  { path: "/cars", title: "发现", Icon: CarFront, Page: CarDiscoverPage },
+  { path: "/knowledge", title: "知识库", Icon: BookOpen, Page: CarKnowledgePage },
 ];
 
 export function DesktopCarRoutes() {
@@ -45,14 +46,11 @@ export function DesktopCarRoutes() {
         <Route path="tasks/new" element={<CarNewTaskPage />} />
         <Route path="agents/:agentId" element={<AgentPage />} />
         <Route path="assistants" element={<AssistantsPage />} />
+        <Route path="extensions" element={<ExtensionsPage adapter={window.clawExtensions} />} />
+        <Route path="library" element={<LibraryPage adapter={window.clawLibrary} />} />
         {navigationItems.map(({ path, Page }) => (
           <Route key={path} path={path} element={<Page />} />
         ))}
-        {features
-          .filter((feature) => feature !== "scheduled-tasks")
-          .map((feature) => (
-            <Route key={feature} path={feature} element={<FeaturePage feature={feature} />} />
-          ))}
         <Route path="settings" element={<SettingsPage logs={<DesktopLogSettings />} />} />
         <Route path="gateway" element={<Navigate to="/settings?tab=gateway" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />

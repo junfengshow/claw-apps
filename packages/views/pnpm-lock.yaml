@@ -14,6 +14,9 @@ importers:
       '@claw-apps/chat-output':
         specifier: link:../chat-output
         version: link:../chat-output
+      '@claw-apps/file-preview':
+        specifier: link:../file-preview
+        version: link:../file-preview
       '@claw-apps/openclaw':
         specifier: link:../openclaw
         version: link:../openclaw

@@ -11,6 +11,9 @@ importers:
       '@claw-apps/desktop-logger':
         specifier: link:../desktop-logger
         version: link:../desktop-logger
+      '@claw-apps/file-preview':
+        specifier: link:../file-preview
+        version: link:../file-preview
       '@claw-apps/openclaw':
         specifier: link:../openclaw
         version: link:../openclaw

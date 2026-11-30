@@ -8,6 +8,9 @@ importers:
 
   ".":
     dependencies:
+      "@claw-apps/file-preview":
+        specifier: link:../file-preview
+        version: link:../file-preview
       "@openclaw/gateway-client":
         specifier: 2026.11.10
         version: 2026.11.10

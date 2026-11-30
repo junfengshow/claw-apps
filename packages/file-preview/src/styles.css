@@ -1,0 +1,107 @@
+.artifact-preview {
+  width: min(920px, calc(100vw - 40px));
+  height: min(780px, calc(100dvh - 40px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.artifact-preview[open] {
+  display: flex;
+  flex-direction: column;
+}
+.artifact-preview::backdrop {
+  background: var(--overlay);
+}
+.artifact-preview__header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.artifact-preview__header h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.artifact-preview__feedback {
+  margin: 0;
+  padding: 7px 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.artifact-preview__feedback[role="alert"] {
+  color: var(--danger);
+}
+.artifact-preview__content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.artifact-preview__content iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: white;
+}
+.artifact-preview__empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 40px 18px;
+}
+.artifact-preview__text {
+  margin: 0;
+  padding: 18px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.artifact-preview__markdown {
+  padding: 18px;
+  overflow-wrap: anywhere;
+}
+.artifact-preview__image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0 auto;
+  object-fit: contain;
+}
+.artifact-preview__pdf {
+  padding: 0 14px 14px;
+  background: var(--soft);
+}
+.artifact-preview__pdf-nav {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 13px;
+}
+.artifact-preview__pdf canvas:not([hidden]) {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}

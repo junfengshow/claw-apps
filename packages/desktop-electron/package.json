@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@claw-apps/desktop-logger": "link:../desktop-logger",
+    "@claw-apps/file-preview": "link:../file-preview",
     "@claw-apps/openclaw": "link:../openclaw",
     "@claw-apps/ui": "link:../ui",
     "@claw-apps/views": "link:../views"

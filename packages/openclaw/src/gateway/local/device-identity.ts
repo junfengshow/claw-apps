@@ -28,5 +28,6 @@ export function loadDeviceIdentity(path: string): DeviceIdentity {
 
 export const deviceSigning = {
   publicKeyRawBase64UrlFromPem: (pem: string) => rawPublicKey(pem).toString("base64url"),
-  signDevicePayload: (pem: string, payload: string) => sign(null, Buffer.from(payload), pem).toString("base64url"),
+  signDevicePayload: (pem: string, payload: string) =>
+    sign(null, Buffer.from(payload), pem).toString("base64url"),
 };

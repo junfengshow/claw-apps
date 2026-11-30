@@ -52,21 +52,38 @@ export function readChatText(message: unknown): string {
   return typeof text === "string" ? text : "";
 }
 
+export function readChatAttachments(message: unknown): string[] {
+  const { content, __openclaw } = (message ?? {}) as {
+    content?: unknown;
+    __openclaw?: { media?: unknown };
+  };
+  // 媒体可能随历史元数据返回，也可能直接出现在流式消息的内容块里。
+  const readNames = (items: unknown, key: "kind" | "type") => Array.isArray(items)
+    ? items.flatMap((item) => {
+        if (!item) return [];
+        const kind = item[key];
+        const fallback = kind === "image" ? "图片" : kind === "audio" ? "音频"
+          : kind === "video" ? "视频" : kind === "file" || kind === "document" ? "文件" : "";
+        if (key === "type" && !fallback) return [];
+        const name = [item.fileName, item.filename, item.name, item.title].find(
+          (value) => typeof value === "string" && value.trim(),
+        );
+        return name ? [name] : fallback ? [fallback] : [];
+      })
+    : [];
+  const mediaNames = readNames(__openclaw?.media, "kind");
+  // 历史媒体元数据通常带完整文件名，内容块在缺少元数据时补位。
+  return [...new Set(mediaNames.length ? mediaNames : readNames(content, "type"))];
+}
+
 export function readChatMessages(messages: unknown[]): ChatMessage[] {
   return messages.flatMap((message) => {
     const role = (message as { role?: unknown } | null)?.role;
-    const text = readChatText(message);
-    // 网关在历史记录的媒体元数据中保留附件名称，包括没有正文的消息。
-    const media = (message as { __openclaw?: { media?: unknown } } | null)?.__openclaw?.media;
-    const attachments = Array.isArray(media) ? media.flatMap((item) => {
-      if (typeof item?.fileName === "string" && item.fileName) return [item.fileName];
-      return item?.kind === "image" ? ["图片"] : [];
-    }) : [];
-    if (
-      (role === "user" || role === "assistant") &&
-      (text.trim() || attachments.length) &&
-      !(role === "assistant" && text.trim() === "NO_REPLY")
-    ) {
+    if (role !== "user" && role !== "assistant") return [];
+    let text = readChatText(message);
+    if (role === "assistant" && text.trim() === "NO_REPLY") text = "";
+    const attachments = readChatAttachments(message);
+    if (text.trim() || attachments.length) {
       return [{ role, text, ...(attachments.length ? { attachments } : {}) }];
     }
     return [];

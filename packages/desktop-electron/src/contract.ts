@@ -1,6 +1,11 @@
 import type { LogLevel, LogScope } from "@claw-apps/desktop-logger/contract";
 import type { DesktopLogEntry } from "@claw-apps/desktop-logger/reader";
-import type { GatewayAdapter } from "@claw-apps/openclaw/gateway";
+import type {
+  DesktopExtensions,
+  DesktopLibrary,
+  GatewayAdapter,
+  LocalGatewayConnection,
+} from "@claw-apps/openclaw/gateway";
 import type { ChannelSettingsAdapter } from "@claw-apps/openclaw/settings/channels";
 import type { ModelSettingsAdapter } from "@claw-apps/openclaw/settings/models";
 
@@ -44,7 +49,9 @@ export interface DesktopLogs {
 
 declare global {
   interface Window {
-    clawGateway: GatewayAdapter;
+    clawGateway: GatewayAdapter<LocalGatewayConnection>;
+    clawExtensions?: DesktopExtensions;
+    clawLibrary?: DesktopLibrary;
     clawModelSettings: ModelSettingsAdapter;
     clawChannelSettings: ChannelSettingsAdapter;
     clawUsesInsetTitleBar: boolean;

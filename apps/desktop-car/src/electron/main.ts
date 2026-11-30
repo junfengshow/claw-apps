@@ -86,6 +86,12 @@ async function start() {
     gateway,
     modelSettings,
     channelSettings,
+    requestExtension: gateway.requestExtension,
+    library: {
+      list: (offset) => gateway.listLibrary(id, offset),
+      listSession: (sessionKey) => gateway.listSessionLibrary(id, sessionKey),
+      download: (reference) => gateway.getLibraryDownload(id, reference),
+    },
     write,
   });
   registerDesktopLogs({ rendererUrl, getWindow, preload, filePath, clearLogs: clear, write });

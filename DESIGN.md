@@ -28,7 +28,7 @@ spacing:
 
 ## 概览
 
-清贫乐是面向简体中文用户的桌面和 Web Agent 工作台。会话界面保持连续阅读。设置界面像一组带标签的工具面板，用户可以扫描配置项并快速确认当前状态。图标底色和主操作沿用产品的中国红。
+蝶恋花是面向简体中文用户的桌面和 Web Agent 工作台。会话界面保持连续阅读。设置界面像一组带标签的工具面板，用户可以扫描配置项并快速确认当前状态。图标底色和主操作沿用产品的中国红。
 
 [共享主题](packages/ui/src/styles/theme.css)定义颜色、控件高度和圆角。[基础样式](packages/ui/src/styles/base.css)统一键盘焦点、滚动条颜色和减弱动效的处理。[设置样式](packages/ui/src/styles/settings.css)定义卡片和响应布局。这里的数值反映实现，浅色和暗色统一在共享 CSS 中维护。
 
@@ -44,6 +44,8 @@ spacing:
 
 侧栏「新建任务」打开主 Agent 的普通会话，「助理」打开同一 Agent 的本地助理页。点击「修车.养车」分组会打开它的任务首页，类别和场景排在输入框上方，模板列在下方。「汽车选购」任务首页在输入框下方显示可换行的购车模板。两个首页的标题与聊天图标同排居中，选中模板时填入可编辑的草稿。 [任务首页](apps/desktop-car/src/renderer/pages/new-task/index.tsx)
 
+「发现」页的标题和导航固定在内容区顶部，正文独立滚动。页面使用山路首图，筛选面板与车型卡片沿用汽车助手主题。较窄的内容区将筛选放到首图下方。按品牌或车系搜索可叠加预算、车身和动力条件，结果即时更新。 [汽车助手发现页](apps/desktop-car/src/renderer/pages/cars)
+
 ## 字体
 
 正文、标题和控件使用主题的无衬线字体及系统中文回退。时间和记录计数使用等宽数字。日志字段的 JSON 值使用系统等宽字体，长内容可以换行和选择。
@@ -54,7 +56,7 @@ spacing:
 
 侧栏的最近会话在只有一个 Agent 时平铺。多个 Agent 时以名称分组，会话在所属组下缩进。分组标题带加号并打开所属 Agent 的新任务，会话各自保留打开和删除操作。 [共享侧栏](packages/views/src/components/workspace-sidebar.tsx)
 
-Desktop 和 Web 的「发现」共用模板卡片库。卡片打开 React 长页预览，Desktop 使用原生窗口，Web 请求浏览器弹窗。五种风格复用内容与交互，每种风格单独维护排版、配色和动效。长页的入场、滚动揭幕和悬停动效尊重系统减弱动效设置。 [发现页](packages/views/src/pages/discover/index.tsx) · [长页组件](packages/views/src/pages/discover/showcase)
+Desktop 和 Web 的「发现」在工作台内容区直接显示「作品展示」。长页独立滚动，页内导航和阅读进度跟随内容区。页面使用衬线标题、杂志分栏和暖纸色底，示例内容可替换。入场、滚动揭幕和悬停动效尊重系统减弱动效设置。 [发现页](packages/views/src/pages/discover/index.tsx) · [长页组件](packages/views/src/pages/discover/showcase)
 
 ## 层次与形状
 

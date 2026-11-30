@@ -3,7 +3,7 @@ import { HashRouter } from "react-router";
 import {
   DEFAULT_GATEWAY_URL,
   isDevelopmentGatewayUrl,
-  readGatewayPreferences,
+  readWebGatewayPreferences,
 } from "@claw-apps/openclaw/gateway";
 import { createBrowserGateway } from "@claw-apps/openclaw/gateway/browser";
 import logo from "@claw-apps/ui/icons/logo/logo-red-52.png";
@@ -18,11 +18,11 @@ import { webModelSettings } from "./services/model-settings";
 
 function workspace() {
   const id = "web";
-  const name = "清贫乐";
+  const name = "蝶恋花";
   const gateway = createBrowserGateway(id, name);
   const localDevelopment =
     import.meta.env.DEV && ["127.0.0.1", "localhost"].includes(window.location.hostname);
-  const gatewayPreferences = readGatewayPreferences(id);
+  const gatewayPreferences = readWebGatewayPreferences(id);
   const startGateway =
     localDevelopment && isDevelopmentGatewayUrl(gatewayPreferences.url)
       ? async (signal: AbortSignal) => {
@@ -61,7 +61,7 @@ const preview = readDiscoverPreview(window.location.hash);
 const root = createRoot(document.getElementById("root")!);
 if (preview) {
   document.title = `${preview.name} · 发现模板`;
-  root.render(<ShowcaseTemplate theme={preview.id} />);
+  root.render(<ShowcaseTemplate />);
 } else {
   root.render(workspace());
 }

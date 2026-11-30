@@ -5,16 +5,9 @@ import {
   type ShowcaseImage,
   type ShowcaseProject,
 } from "./content";
-import type { ShowcaseTheme } from "./themes";
-import "./showcase.css";
-import "./themes/editorial/styles.css";
-import "./themes/night/styles.css";
-import "./themes/collage/styles.css";
-import "./themes/organic/styles.css";
-import "./themes/blueprint/styles.css";
+import "./styles.css";
 
 export { showcaseExample, type ShowcaseContent } from "./content";
-export { showcaseThemes, type ShowcaseTheme } from "./themes";
 
 const navigation = [
   { id: "work", label: "作品" },
@@ -29,15 +22,16 @@ function Photo({ image, eager = false }: { image: ShowcaseImage; eager?: boolean
   return <img {...image} loading={eager ? "eager" : "lazy"} decoding="async" />;
 }
 
-// 可直接嵌入其它 React 应用。主题只负责布局、视觉和动效，内容与交互由同一组件维护。
+// 可通过 content 替换展示内容。嵌入工作台时在内容区滚动。
 export function ShowcaseTemplate({
-  theme,
   content = showcaseExample,
+  embedded = false,
 }: {
-  theme: ShowcaseTheme;
   content?: ShowcaseContent;
+  embedded?: boolean;
 }) {
   const id = useId();
+  const viewport = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const progress = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -69,7 +63,7 @@ export function ShowcaseTemplate({
           observer.unobserve(entry.target);
         }
       },
-      { rootMargin: "0px 0px -6% 0px", threshold: 0.06 },
+      { root: viewport.current, rootMargin: "0px 0px -6% 0px", threshold: 0.06 },
     );
     node
       .querySelectorAll("[data-reveal]:not([data-visible])")
@@ -79,31 +73,42 @@ export function ShowcaseTemplate({
       observer.disconnect();
       node.removeAttribute("data-reveal-ready");
     };
-  }, [selected, content, theme]);
+  }, [selected, content, embedded]);
 
   useEffect(() => {
     const node = root.current;
     const bar = progress.current;
+    const scrollArea = viewport.current;
     if (!node || !bar) return;
+    const scrollTarget = scrollArea ?? window;
     let frame = 0;
-    function update() {
+    const update = () => {
       frame = 0;
-      const { top, height } = node!.getBoundingClientRect();
-      const length = Math.max(1, height - window.innerHeight);
-      bar!.style.transform = `scaleX(${Math.max(0, Math.min(1, -top / length))})`;
-    }
+      // 工作台的进度以内容区高度为准，独立展示按窗口计算。
+      const { top, height } = node.getBoundingClientRect();
+      const offset = scrollArea?.scrollTop ?? -top;
+      const scrollHeight = scrollArea?.scrollHeight ?? height;
+      const visibleHeight = scrollArea?.clientHeight ?? window.innerHeight;
+      const length = Math.max(1, scrollHeight - visibleHeight);
+      bar.style.transform = `scaleX(${Math.max(0, Math.min(1, offset / length))})`;
+    };
     function schedule() {
       if (!frame) frame = window.requestAnimationFrame(update);
     }
+
+    const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(schedule);
+    resize?.observe(node);
+    if (scrollArea) resize?.observe(scrollArea);
     update();
-    window.addEventListener("scroll", schedule, { capture: true, passive: true });
+    scrollTarget.addEventListener("scroll", schedule, { capture: true, passive: true });
     window.addEventListener("resize", schedule);
     return () => {
-      window.removeEventListener("scroll", schedule, true);
+      resize?.disconnect();
+      scrollTarget.removeEventListener("scroll", schedule, true);
       window.removeEventListener("resize", schedule);
       window.cancelAnimationFrame(frame);
     };
-  }, [selected]);
+  }, [selected, content, embedded]);
 
   useEffect(() => {
     if (project && dialog.current && !dialog.current.open) dialog.current.showModal();
@@ -124,14 +129,10 @@ export function ShowcaseTemplate({
     setProject(item);
   }
 
-  return (
-    <div
-      className="showcase"
-      data-showcase-theme={theme}
-      ref={root}
-      id={sectionId("top")}
-      tabIndex={-1}
-    >
+  // 工作台外层已有主内容地标，独立展示时由模板提供。
+  const Content = embedded ? "div" : "main";
+  const page = (
+    <div className="showcase" ref={root} id={sectionId("top")} tabIndex={-1}>
       <div className="showcase-progress" aria-hidden="true">
         <div ref={progress} />
       </div>
@@ -153,7 +154,7 @@ export function ShowcaseTemplate({
           </nav>
         </div>
       </header>
-      <main>
+      <Content>
         <section className="showcase-hero">
           <div className="showcase-wrap showcase-hero__layout">
             <div className="showcase-hero__copy">
@@ -317,7 +318,7 @@ export function ShowcaseTemplate({
             ))}
           </div>
         </section>
-      </main>
+      </Content>
 
       <footer className="showcase-footer">
         <div className="showcase-wrap">
@@ -361,5 +362,13 @@ export function ShowcaseTemplate({
         )}
       </dialog>
     </div>
+  );
+
+  return embedded ? (
+    <div className="showcase-viewport" ref={viewport}>
+      {page}
+    </div>
+  ) : (
+    page
   );
 }

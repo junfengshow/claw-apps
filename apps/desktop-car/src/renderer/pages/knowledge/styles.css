@@ -1,0 +1,350 @@
+.car-knowledge {
+  --car-knowledge-gutter: clamp(16px, 3vw, 38px);
+  --car-knowledge-gap: clamp(16px, 2vw, 24px);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--surface);
+}
+
+.car-knowledge__header,
+.car-knowledge__scroll {
+  padding-inline: var(--car-knowledge-gutter);
+  scrollbar-gutter: stable;
+}
+
+.car-knowledge__header {
+  flex: none;
+  overflow: hidden;
+  padding-block: 9px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.car-knowledge__frame {
+  width: min(100%, 1080px);
+  margin-inline: auto;
+}
+
+.car-knowledge__header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+}
+
+.car-knowledge__header h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+}
+
+.car-knowledge__header h1 svg {
+  color: var(--accent-ink);
+}
+
+.car-knowledge__topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.car-knowledge__topics a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 5px 10px;
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.car-knowledge__topics a:hover,
+.car-knowledge__topics a:active {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.car-knowledge__topics a[aria-current="page"] {
+  background: var(--accent-panel);
+  color: var(--accent-ink);
+}
+
+/* 切换栏目时重置这个独立滚动区，页头和工作台侧栏留在原位。 */
+.car-knowledge__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scroll-padding-block-start: var(--car-knowledge-gap);
+  container: car-knowledge-reading / size;
+}
+
+.car-knowledge__article {
+  --car-knowledge-cover-height: clamp(174px, 31cqb, 262px);
+  display: grid;
+  gap: var(--car-knowledge-gap);
+  padding-block: var(--car-knowledge-gap);
+}
+
+/* 封面左侧保留稳定的深色文字区，右侧露出汽车和道路。 */
+.car-knowledge__cover {
+  --cover-background: #1b1613;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-block-size: var(--car-knowledge-cover-height);
+  overflow: clip;
+  padding: clamp(22px, 4.4cqi, 46px);
+  border-radius: var(--radius-card);
+  background: var(--cover-background);
+  color: #fff8f1;
+}
+
+.car-knowledge__cover img,
+.car-knowledge__cover::after {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline-end: 0;
+  height: 100%;
+}
+
+.car-knowledge__cover img {
+  width: 69%;
+  object-fit: cover;
+  object-position: right 54%;
+}
+
+.car-knowledge__cover::after {
+  width: 100%;
+  background: linear-gradient(90deg, var(--cover-background) 26%, #1b1613ed 39%, #1b161300 77%);
+  content: "";
+}
+
+.car-knowledge__cover-copy {
+  max-inline-size: min(48%, 27rem);
+}
+
+.car-knowledge__cover h2 {
+  margin: 0;
+  font-size: clamp(30px, 6cqi, 58px);
+  font-weight: 780;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+
+.car-knowledge__cover h2:focus-visible {
+  outline-color: #ffbc82;
+}
+
+.car-knowledge__cover p {
+  margin: 12px 0 0;
+  color: #f4e3d6;
+  font-size: clamp(14px, 1.65cqi, 16px);
+  line-height: 1.75;
+}
+
+.car-knowledge__layout {
+  display: grid;
+  grid-template-columns: minmax(165px, 0.94fr) minmax(0, 3fr);
+  align-items: start;
+  gap: var(--car-knowledge-gap);
+}
+
+.car-knowledge__contents,
+.car-knowledge__chapter {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.car-knowledge__contents {
+  position: sticky;
+  top: var(--car-knowledge-gap);
+  padding: 13px 8px 8px;
+}
+
+.car-knowledge__contents > p {
+  margin: 0 9px 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.car-knowledge__contents ol,
+.car-knowledge__entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.car-knowledge__contents ol {
+  display: grid;
+  gap: 3px;
+}
+
+.car-knowledge__contents .button {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 39px;
+  padding-inline: 8px;
+  color: var(--ink);
+  text-align: start;
+  white-space: normal;
+}
+
+.car-knowledge__contents .button:hover:not(:disabled),
+.car-knowledge__contents .button:active {
+  background: var(--hover);
+}
+
+.car-knowledge__contents .button[aria-current="location"] {
+  background: var(--accent-panel);
+  color: var(--accent-ink);
+  font-weight: 680;
+}
+
+.car-knowledge__number {
+  font-variant-numeric: tabular-nums;
+}
+
+.car-knowledge__contents .car-knowledge__number {
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.car-knowledge__chapters {
+  display: grid;
+  gap: var(--car-knowledge-gap);
+}
+
+/* 首章与封面共用一屏，后两章各占一屏。窄窗和长段落可撑高卡片。 */
+.car-knowledge__chapter {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: clamp(14px, 2.4cqb, 24px);
+  min-block-size: calc(100cqb - var(--car-knowledge-gap));
+  padding: clamp(18px, 3.4cqi, 36px);
+}
+
+.car-knowledge__chapter:first-child {
+  min-block-size: calc(100cqb - var(--car-knowledge-cover-height) - var(--car-knowledge-gap));
+}
+
+.car-knowledge__chapter h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: clamp(21px, 3.1cqi, 31px);
+  font-weight: 730;
+  line-height: 1.27;
+  letter-spacing: -0.03em;
+}
+
+.car-knowledge__chapter h3 .car-knowledge__number {
+  display: grid;
+  flex: 0 0 38px;
+  place-items: center;
+  height: 38px;
+  border-radius: var(--radius-control);
+  background: var(--accent-panel);
+  color: var(--accent-ink);
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.car-knowledge__entries {
+  display: grid;
+  grid-auto-rows: minmax(min-content, 1fr);
+  border-top: 1px solid var(--line);
+}
+
+.car-knowledge__entries li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: clamp(12px, 2.2cqb, 22px);
+}
+
+.car-knowledge__entries li + li {
+  border-top: 1px solid var(--line);
+}
+
+.car-knowledge__entries h4 {
+  margin: 0 0 5px;
+  font-size: clamp(16px, 2cqi, 19px);
+  line-height: 1.4;
+}
+
+.car-knowledge__entries p,
+.car-knowledge__tip p {
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(14px, 1.75cqi, 16px);
+  line-height: 1.75;
+}
+
+.car-knowledge__entries p {
+  max-inline-size: 41em;
+}
+
+.car-knowledge__tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px 13px;
+  border-radius: var(--radius-control);
+  background: var(--soft);
+}
+
+.car-knowledge__tip svg {
+  margin-top: 3px;
+  color: var(--accent-ink);
+}
+
+.car-knowledge__tip p {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+@container car-knowledge-reading (width < 670px) {
+  .car-knowledge__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .car-knowledge__contents {
+    position: static;
+  }
+
+  .car-knowledge__contents ol {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+@container car-knowledge-reading (width < 490px) {
+  .car-knowledge__cover img {
+    width: 87%;
+  }
+
+  .car-knowledge__cover::after {
+    background: linear-gradient(90deg, var(--cover-background) 9%, #1b1613ed 44%, #1b16135e);
+  }
+
+  .car-knowledge__cover-copy {
+    max-inline-size: min(74%, 22rem);
+  }
+}

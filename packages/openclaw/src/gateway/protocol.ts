@@ -172,15 +172,16 @@ export const GATEWAY_METHODS: readonly GatewayMethod[] = [
 export interface GatewayNotice {
   status?: GatewayStatus;
   chat?: ChatEvent;
+  taskFile?: { sessionKey: string; name: string };
   sessionChanged?: { key?: string };
   cronChanged?: boolean;
   gap?: boolean;
 }
 
-export interface GatewayAdapter {
+export interface GatewayAdapter<TConnection extends GatewayConnection = GatewayConnection> {
   getStatus(): Promise<GatewayStatus>;
   listMcpConnectors(): Promise<McpConnector[]>;
-  connect(connection: GatewayConnection): Promise<void>;
+  connect(connection: TConnection): Promise<void>;
   disconnect(): Promise<void>;
   subscribe(listener: (notice: GatewayNotice) => void): () => void;
   request<M extends GatewayMethod>(

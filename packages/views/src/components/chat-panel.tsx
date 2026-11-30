@@ -8,6 +8,7 @@ import "@claw-apps/chat-output/styles.css";
 import { AgentAvatar } from "@claw-apps/ui";
 import { useChat } from "../hooks/chat";
 import { useApp } from "../hooks/gateway";
+import { ChatArtifacts } from "./chat-artifacts";
 
 export type TaskWelcome = {
   beforeComposer: ReactNode;
@@ -34,17 +35,28 @@ export function ChatPanel({
   syncChannelMessages?: boolean;
   taskWelcome?: TaskWelcome;
 }) {
-  const { gateway, status } = useApp();
+  const { gateway, library, status } = useApp();
   const connected = status.phase === "connected";
-  const { messages, run, loading, error, session, send, abort } = useChat(sessionKey, refreshSessions, syncChannelMessages);
+  const { messages, historicalFiles, run, loading, error, session, send, abort } = useChat(
+    sessionKey,
+    refreshSessions,
+    syncChannelMessages,
+  );
   const [hasDraft, setHasDraft] = useState(false);
   const timeline = useRef<HTMLDivElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const followLatest = useRef(true);
   const visibleMessages = run
-    ? [...messages, { role: "assistant" as const, runId: run.id, text: run.text }]
+    ? [...messages, { role: "assistant" as const, runId: run.id, text: run.text, attachments: run.attachments }]
     : messages;
   const hasMessages = visibleMessages.length > 0;
+  // 有会话消息就挂载文件结果，旧网关未提供会话内部 ID 时也可以查询。
+  const showTranscript = hasMessages || Boolean(library && (session.id || historicalFiles.length));
+  const resultAttachments = library
+    ? visibleMessages.flatMap(({ role, attachments }) =>
+        role === "assistant" ? attachments ?? [] : [],
+      )
+    : [];
   const welcome = messages.length === 0 && !loading && !run;
   const taskStart = welcome ? taskWelcome : undefined;
   const busy = loading || Boolean(run) || hasDraft;
@@ -66,7 +78,7 @@ export function ChatPanel({
     });
     observer.observe(content);
     return () => observer.disconnect();
-  }, [hasMessages]);
+  }, [showTranscript]);
 
   async function submit(draft: ChatDraft) {
     const accepted = await send(draft, taskStart?.prepareText);
@@ -94,20 +106,23 @@ export function ChatPanel({
         {messages.length === 0 && !run && loading && (
           <p className="page-feedback" role="status">正在读取会话…</p>
         )}
-        {hasMessages && (
+        {showTranscript && (
           <div className="transcript" ref={transcript} role="log" aria-label="会话消息" aria-live="off">
             {visibleMessages.map(({ role, text, attachments, runId }, index) => {
               const streaming = runId !== undefined && runId === run?.id;
               const animate = runId !== undefined && index === visibleMessages.length - 1;
+              const visibleText = text.trim();
+              const hasText = Boolean(visibleText) && visibleText !== "NO_REPLY";
+              const pending = streaming && !hasText && !attachments?.length;
               return (
                 <article key={runId ?? index} className={`message message--${role}`}
                   aria-label={role === "user" ? "用户消息" : undefined}>
                   {role === "assistant" && <AssistantMessageAuthor name={name} avatarUrl={avatarUrl} emoji={emoji} />}
                   {role === "user"
                     ? text && <p className="message__plain">{text}</p>
-                    : streaming && (!text || text.trim() === "NO_REPLY")
+                    : pending
                       ? <p className="message__pending" role="status">正在生成回复…</p>
-                      : <ChatOutput text={text} streaming={streaming} animate={animate} />}
+                      : hasText && <ChatOutput text={text} streaming={streaming} animate={animate} />}
                   {attachments && attachments.length > 0 && (
                     <ul className="message__attachments" aria-label="消息附件">
                       {attachments.map((file, index) => <li key={index}><Paperclip size={13} />{file}</li>)}
@@ -116,6 +131,15 @@ export function ChatPanel({
                 </article>
               );
             })}
+            {library && (
+              <ChatArtifacts
+                key={sessionKey}
+                sessionKey={sessionKey}
+                agentId={agentId}
+                attachments={resultAttachments}
+                historicalFiles={historicalFiles}
+              />
+            )}
           </div>
         )}
       </div>

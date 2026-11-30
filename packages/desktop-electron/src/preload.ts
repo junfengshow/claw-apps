@@ -1,5 +1,14 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
-import { GATEWAY_IPC, type GatewayAdapter, type GatewayNotice } from "@claw-apps/openclaw/gateway";
+import {
+  DESKTOP_EXTENSIONS_IPC,
+  DESKTOP_LIBRARY_IPC,
+  GATEWAY_IPC,
+  type DesktopExtensions,
+  type DesktopLibrary,
+  type GatewayAdapter,
+  type GatewayNotice,
+  type LocalGatewayConnection,
+} from "@claw-apps/openclaw/gateway";
 import {
   CHANNEL_SETTINGS_IPC,
   type ChannelSettingsAdapter,
@@ -13,7 +22,7 @@ async function requestGateway(channel: string, ...args: unknown[]) {
   return reply.value;
 }
 
-const gateway: GatewayAdapter = {
+const gateway: GatewayAdapter<LocalGatewayConnection> = {
   getStatus: () => ipcRenderer.invoke(GATEWAY_IPC.status),
   listMcpConnectors: () => requestGateway(GATEWAY_IPC.connectors),
   connect: (connection) => ipcRenderer.invoke(GATEWAY_IPC.connect, connection),
@@ -55,10 +64,25 @@ const logs: DesktopLogs = {
 };
 
 // 应用在自己的沙箱 preload 入口显式安装共享桥接。
-export function exposeDesktopBridge() {
+export function exposeDesktopBridge({ extensions = false, library = false } = {}) {
   contextBridge.exposeInMainWorld("clawUsesInsetTitleBar", process.platform === "darwin");
   contextBridge.exposeInMainWorld("clawGateway", gateway);
   contextBridge.exposeInMainWorld("clawModelSettings", modelSettings);
   contextBridge.exposeInMainWorld("clawChannelSettings", channelSettings);
   contextBridge.exposeInMainWorld("clawDesktopLogs", logs);
+  if (extensions) {
+    const adapter: DesktopExtensions = {
+      request: (request) => requestGateway(DESKTOP_EXTENSIONS_IPC, request),
+    };
+    contextBridge.exposeInMainWorld("clawExtensions", adapter);
+  }
+  if (library) {
+    const adapter: DesktopLibrary = {
+      list: (offset) => requestGateway(DESKTOP_LIBRARY_IPC.list, offset),
+      listSession: (sessionKey) => requestGateway(DESKTOP_LIBRARY_IPC.session, sessionKey),
+      preview: (reference) => requestGateway(DESKTOP_LIBRARY_IPC.preview, reference),
+      save: (reference, name) => requestGateway(DESKTOP_LIBRARY_IPC.save, reference, name),
+    };
+    contextBridge.exposeInMainWorld("clawLibrary", adapter);
+  }
 }

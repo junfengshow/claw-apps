@@ -168,7 +168,7 @@ function StartupPage({
   openSettings: () => void;
   closeSettings?: () => void;
 }) {
-  const { name, logo = defaultLogo } = useApp();
+  const { name, logo = defaultLogo, localGateway } = useApp();
   useTheme();
 
   return (
@@ -177,7 +177,7 @@ function StartupPage({
       {!settings && connecting && loadingBackground}
       {settings ? (
         <div className="gateway-startup__settings">
-          <h1>连接网关</h1>
+          <h1>{localGateway ? "本机网关设置" : "连接网关"}</h1>
           <GatewaySettings onConnect={prepareManualConnection} />
           {closeSettings && (
             <Button variant="ghost" onClick={closeSettings}>

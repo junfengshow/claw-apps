@@ -5,7 +5,7 @@
   "exports": {
     "./gateway": "./src/gateway/index.ts",
     "./gateway/browser": "./src/gateway/browser.ts",
-    "./gateway/desktop": "./src/gateway/desktop.ts",
+    "./gateway/desktop": "./src/gateway/local/desktop.ts",
     "./gateway/local": "./src/gateway/local/index.ts",
     "./runtime": "./src/runtime/command.ts",
     "./settings/channels": "./src/settings/channels/contract.ts",
@@ -23,6 +23,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@claw-apps/file-preview": "link:../file-preview",
     "@openclaw/gateway-client": "2026.11.10",
     "cross-spawn": "^7.0.6"
   },

@@ -88,6 +88,27 @@
 .message__attachments { display: grid; gap: 3px; margin: 5px 0 0; padding: 0; list-style: none; font-size: 13px; }
 .message__attachments li { display: flex; align-items: baseline; gap: 6px; color: var(--muted); }
 .message__pending { color: var(--muted); }
+.message-results {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+.message-results ul { margin: 0; padding: 0; list-style: none; }
+.message-results li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 9px;
+  padding: 7px 0;
+  font-size: 13px;
+}
+.message-results li + li { border-top: 1px solid var(--line); }
+.message-results li > svg { color: var(--accent-ink); }
+.message-results li > span { flex: 1 1 120px; min-width: 0; overflow-wrap: anywhere; }
+.message-results small { color: var(--muted); }
+.message-results p { margin-top: 5px; font-size: 13px; }
 
 @media (max-width: 740px) {
   .workspace__header { padding-block: 9px; min-height: 52px; }

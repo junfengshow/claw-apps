@@ -51,7 +51,7 @@ const processImage = {
 };
 const coastImage = { src: coast, alt: "雾中海岸的礁石和草间步道", width: 1440, height: 960 };
 
-// 五种主题共用这份示例内容。接入其它页面时可传入同结构的数据。
+// 示例内容用于预览。复用模板时可传入同结构的数据。
 export const showcaseExample: ShowcaseContent = {
   brand: "岸线设计",
   introduction: "器物、出版与空间",
